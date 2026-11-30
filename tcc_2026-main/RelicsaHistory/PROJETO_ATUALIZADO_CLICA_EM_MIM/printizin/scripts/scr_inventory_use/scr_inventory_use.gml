@@ -2,7 +2,13 @@
 /// true se o efeito é de CURA. Cura não deve ser gasta com HP cheio.
 /// Ao criar um novo item de cura, adicione o nome do efeito AQUI (único lugar).
 function item_is_heal(_effect) {
-    return (_effect == "effect_erva_cura" || _effect == "effect_bolo_cantina");
+    return (_effect == "effect_erva_cura"
+         || _effect == "effect_bolo_cantina"
+         || _effect == "effect_fruta_maracuja"
+         || _effect == "effect_fruta_caju"
+         || _effect == "effect_fruta_cacau"
+         || _effect == "effect_fruta_cupuacu"
+         || _effect == "effect_fruta_abacaxi");
 }
 
 /// scr_inventory_use(array, index)

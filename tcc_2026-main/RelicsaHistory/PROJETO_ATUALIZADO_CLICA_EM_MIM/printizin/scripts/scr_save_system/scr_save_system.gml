@@ -21,7 +21,14 @@ function save_extra_globals() {
     // rodape_intro_done: sem isto a apresentação do companion repetia ao carregar.
     // savepoint_intro_done: mesma coisa para a fala da estrela amarela.
     return ["carol_disappeared", "rodape_intro_done", "savepoint_intro_done",
-            "overworld_music_finished"];
+            "overworld_music_finished",
+            // Escolha dos colonizadores: vira a vila vazia ou a roda do Itagibe.
+            "indigenas_entregues", "dilema_respondido", "roda_aviso_visto",
+            // Missão entregue pelo Alferes (Praia Oeste) e pré-requisitos da escolha:
+            // Itagibe vencido -> paje revisto -> reencontro com o Alferes.
+            "missao_reconhecimento_dada", "ind_paje_pos_itagibe", "colonizador_reencontro",
+            // Falas das frutas curativas na aldeia.
+            "ind_paje1", "ind_cacadora1", "ind_crianca1", "ind_guardi1"];
 }
 
 
@@ -33,6 +40,28 @@ function save_enemy_defeated(_id) {
         if (global.defeated_enemies[i] == _id) return true;
     }
     return false;
+}
+
+
+// ── Pré-requisitos da escolha dos colonizadores ────────────────────
+// A escolha só aparece depois de: vencer o Itagibe, conversar com o paje
+// de novo e reencontrar o colonizador que trouxe a missão.
+function dilema_itagibe_vencido() {
+    return save_enemy_defeated("Itagibe");
+}
+
+function dilema_paje_revisitado() {
+    if (!variable_global_exists("ind_paje_pos_itagibe")) global.ind_paje_pos_itagibe = false;
+    return global.ind_paje_pos_itagibe;
+}
+
+function dilema_preparado_para_reencontro() {
+    return dilema_itagibe_vencido() && dilema_paje_revisitado();
+}
+
+function dilema_pode_ser_escolhido() {
+    if (!variable_global_exists("colonizador_reencontro")) global.colonizador_reencontro = false;
+    return dilema_preparado_para_reencontro() && global.colonizador_reencontro;
 }
 
 
@@ -298,6 +327,18 @@ function save_reset_progress() {
     global.scenes_done           = {};     // as cenas (cutscene_trigger "once") voltam a poder tocar
     global.carol_disappeared     = false;   // a Carol volta a existir no jogo novo
     global.carol_defeated        = false;
+
+    // Jogo novo: a escolha dos colonizadores volta a estar em aberto.
+    global.indigenas_entregues = false;
+    global.dilema_respondido   = false;
+    global.roda_aviso_visto    = false;
+    global.missao_reconhecimento_dada = false;
+    global.ind_paje_pos_itagibe = false;
+    global.colonizador_reencontro = false;
+    global.ind_paje1      = false;
+    global.ind_cacadora1  = false;
+    global.ind_crianca1   = false;
+    global.ind_guardi1    = false;
 
     // Sobras de uma batalha anterior não podem vazar para o jogo novo
     global.pre_battle_hp = 0;

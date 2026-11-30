@@ -13,6 +13,11 @@ if (global.warp_suppressed && instance_exists(ObjPlayer)) {
     if (!_on_warp) global.warp_suppressed = false;
 }
 
+// Mini-boss da caravela: aparece na praia depois da recusa da entrega.
+// Fica aqui (e não só no Room Start) porque o player recriado após a batalha
+// não dispara Room Start e precisa ver o monstro de novo se perder.
+monstro_mocoes_ensure_spawn();
+
 // ── RETORNO DA BATALHA: recria o player se a sala não tiver um ──────
 // O obj_battle_transition destrói o ObjPlayer antes de entrar em rm_rh_battle.
 // Em rm_inicio (e outras salas) não há ObjPlayer no editor: sem isto o jogo
@@ -41,6 +46,7 @@ if (id == instance_find(obj_settings, 0)
     // O player recriado não dispara Room Start: garantir o Rodapé aqui também,
     // senão o companion some até a próxima troca de sala.
     companion_ensure_spawn();
+    tutorial_stone_ensure_spawn();   // o player recriado também não dispara Room Start
 
     // Centraliza na hora (sem esperar o lerp do Step do player) para a câmera
     // nunca aparecer presa no canto da sala.
@@ -52,10 +58,13 @@ if (id == instance_find(obj_settings, 0)
 }
 
 // ── FALLBACK DO ENCONTRO COM O GUARANÁ ─────────────────────────────
-// O IDE pode reescrever rm_inicio.yy e derrubar os creation codes dos dois
+// O IDE pode reescrever a sala e derrubar os creation codes dos dois
 // instances. Mesmo assim o gatilho continua apontando para a cena e o inimigo
 // fica escondido até a cutscene revelá-lo. Durante a cena/batalha não mexe.
-if (room == rm_inicio && !instance_exists(obj_cutscene) && !instance_exists(obj_battle_transition)) {
+// O encontro foi movido de rm_inicio para rm_corredor_pra_praia; os dois
+// ficam cobertos para o fallback não depender de onde o gatilho está.
+if ((room == rm_inicio || room == rm_corredor_pra_praia)
+    && !instance_exists(obj_cutscene) && !instance_exists(obj_battle_transition)) {
     // Inimigo já derrotado (inclusive em save antigo sem scenes_done): não rearmar
     // a cena "once" nem deixar o guaraná aparecer de novo ao voltar para a sala.
     if (save_enemy_defeated("Guarana")) {

@@ -25,4 +25,16 @@ dark_surf   = -1;
 fx_a0       = 0;
 fx_r0       = 0;
 
+// vídeo em tela cheia (ação cutscene_play_video)
+video_active      = false;
+video_wait_frames = 0;
+video_size_changed = false;
+
+video_old_view_w = 0; video_old_view_h = 0;
+video_old_view_x = 0; video_old_view_y = 0;
+video_old_port_w = 0; video_old_port_h = 0;
+video_old_surf_w = 0; video_old_surf_h = 0;
+video_old_win_w  = 0; video_old_win_h  = 0;
+video_old_win_x  = 0; video_old_win_y  = 0;
+
 global.cutscene_active = true;

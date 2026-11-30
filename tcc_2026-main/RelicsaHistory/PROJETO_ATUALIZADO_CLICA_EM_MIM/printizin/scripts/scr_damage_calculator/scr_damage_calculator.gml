@@ -338,6 +338,7 @@ function get_room_ambient_music(_room) {
         case rm_inicio:
         case rm_corredor_pra_praia:
         case rm_conecta_caminho_praia:
+        case rm_praia_oeste:
         case rm_caminho_para_oca:
             return sfxAmbientMine1;
 

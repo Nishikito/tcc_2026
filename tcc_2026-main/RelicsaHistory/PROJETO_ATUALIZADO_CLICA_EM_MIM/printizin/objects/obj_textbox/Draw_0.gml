@@ -1,7 +1,16 @@
 accept_key = keyboard_check_pressed(vk_enter);
+var _box_alive = true;   // para não desenhar a dica na caixa que acabou de fechar
+
+// A fonte e o alinhamento precisam ser refixados TODO frame: este objeto
+// desenha primeiro (depth muito negativo) e outros objetos podem trocar o
+// estado de desenho antes da próxima passada.
+draw_set_font(global.font_main);
+draw_set_valign(fa_top);
+draw_set_halign(fa_left);
 
 textbox_x = camera_get_view_x(view_camera[0]);
-textbox_y = camera_get_view_y(view_camera[0]) + 144;
+// Caixa colada na borda inferior da view (antes ficava 144px do topo).
+textbox_y = camera_get_view_y(view_camera[0]) + camera_get_view_height(view_camera[0]) - textbox_height;
 
 //---------------------------setup-----------------------------------------//
 if setup == false
@@ -134,6 +143,7 @@ if accept_key
             if option_number > 0 {
                 audio_play_sound(sfxSelect, 0, false);
                 create_textbox(option_link_id[option_pos]);
+                _box_alive = false;
                 instance_destroy();
             } else {
                 global.dialog_active = false;
@@ -144,21 +154,37 @@ if accept_key
                             global.previous_room = room;
                             room_goto(rm_math_battle);
                             break;
-                        // Fim da apresentação do Rodapé: ele entra na party e começa a seguir.
-                        case "rodape_join_party":
-                            if (variable_global_exists("companion_inst") &&
-                                instance_exists(global.companion_inst)) {
-                                party_begin_follow(global.companion_inst);
+
+                        // Escolha do Alferes: a vila fica vazia e o Talai segue vivo.
+                        case "entregar_indigenas":
+                            global.warp_suppressed = true;
+                            if (instance_exists(ObjPlayer)) {
+                                ObjPlayer.x = 22;
+                                ObjPlayer.y = 159;
                             }
+                            room_goto(rm_aldeia_indigena_vazia);
+                            break;
+
+                        // Recusa: vai para a roda do Itagibe/Monstro das Monções.
+                        // (388,161) é o mesmo ponto usado pelo warp da praia.
+                        case "recusar_entrega":
+                            global.warp_suppressed = true;
+                            if (instance_exists(ObjPlayer)) {
+                                ObjPlayer.x = 388;
+                                ObjPlayer.y = 161;
+                            }
+                            room_goto(rm_roda_itagibe);
                             break;
                     }
                     global.after_dialog_action = "";
+                    _box_alive = false;
                     instance_destroy();
                     exit; 
                 }
 
                 process_carol_cutscene();
 
+                _box_alive = false;
                 instance_destroy();
             }
         }
@@ -223,23 +249,79 @@ if draw_char == text_length[page] && page == page_number - 1 && option_number > 
 	    audio_play_sound(sfxSwitch, 0, false);
 	}
 
-    //draw the options
-    var _op_space = 15;
-    var _op_bord = 4;
-    for (var op = 0; op < option_number; op++)
-    {
-        //option box
-        var _o_w = string_width(option[op]) + _op_bord*2;
-        draw_sprite_ext(txtb_spr[page], txtb_img, _txtb_x+16, _txtb_y - _op_space*option_number+_op_space*op, _o_w/txtb_spr_w, (_op_space - 1)/txtb_spr_h, 0, c_white, 1);
+	// Caixas de opção: largura e ALTURA calculadas pelo texto, com quebra de
+	// linha (o texto antigo era uma linha só e vazava da caixinha).
+	// fnt_dialogo tem 8px: 10px de linha já dá respiro sem deixar a caixa gigante.
+	var _op_line_h = 10;
+	var _op_pad_x  = 3;
+	var _op_pad_y  = 2;
+	var _op_gap    = 2;
+	var _op_x      = _txtb_x + 10;
+	var _op_avail  = camera_get_view_width(view_camera[0]) - (_op_x - textbox_x) - 24;
+	if (_op_avail < 80) _op_avail = 80;
 
-        // arrow
-        if option_pos == op {
-            draw_sprite(spr_textbox_arrow, 0, _txtb_x, _txtb_y - _op_space*option_number+_op_space*op); 
-        }
+	// 1ª passada: quebra cada opção em linhas e mede a altura da caixa.
+	var _op_lines   = [];
+	var _op_heights = [];
+	var _op_total   = 0;
+	for (var op = 0; op < option_number; op++)
+	{
+		var _raw = string(option[op]);
+		var _lines = [""];
+		var _cur = "";
+		var _len = string_length(_raw);
+		for (var c = 1; c <= _len; c++)
+		{
+			var _ch = string_char_at(_raw, c);
+			if (_ch == "\n") {
+				array_push(_lines, _cur);
+				_cur = "";
+				continue;
+			}
+			var _test = _cur + _ch;
+			if (string_width(_test) > _op_avail && string_length(_cur) > 0) {
+				array_push(_lines, _cur);
+				_cur = _ch;
+			} else {
+				_cur = _test;
+			}
+		}
+		array_push(_lines, _cur);
+		if (array_length(_lines) > 1 && _lines[array_length(_lines) - 1] == "") {
+			array_delete(_lines, array_length(_lines) - 1, 1);
+		}
+		_op_lines[op] = _lines;
+		var _h = array_length(_lines) * _op_line_h + _op_pad_y * 2;
+		_op_heights[op] = _h;
+		_op_total += _h + _op_gap;
+	}
+	_op_total -= _op_gap;
 
-        //option text
-        draw_text(_txtb_x+16+_op_bord, _txtb_y - _op_space*option_number+_op_space*op+2, option[op]);
-    }
+	// 2ª passada: desenha de baixo para cima, terminando logo acima da caixa.
+	var _op_y = _txtb_y - _op_total - 2;
+	for (var op = 0; op < option_number; op++)
+	{
+		var _lines = _op_lines[op];
+		var _h = _op_heights[op];
+		var _w = 0;
+		for (var l = 0; l < array_length(_lines); l++) {
+			_w = max(_w, string_width(_lines[l]));
+		}
+		_w += _op_pad_x * 2;
+		if (_w > _op_avail + _op_pad_x * 2) _w = _op_avail + _op_pad_x * 2;
+
+		draw_sprite_ext(txtb_spr[page], txtb_img, _op_x, _op_y,
+		                _w / txtb_spr_w, _h / txtb_spr_h, 0, c_white, 1);
+
+		if (option_pos == op) {
+			draw_sprite_ext(spr_textbox_arrow, 0, _txtb_x, _op_y + 1, 0.8, 0.8, 0, c_white, 1);
+		}
+
+		for (var l = 0; l < array_length(_lines); l++) {
+			draw_text(_op_x + _op_pad_x, _op_y + _op_pad_y + l * _op_line_h, _lines[l]);
+		}
+		_op_y += _h + _op_gap;
+	}
 }
 
 //draw the text
@@ -247,5 +329,13 @@ if draw_char == text_length[page] && page == page_number - 1 && option_number > 
 for(var c = 0; c < draw_char; c++){
 	//the text
 	draw_text(char_x[c, page], char_y[c, page], char[c, page]);
+}
+
+// Mesmo símbolo dos objetos do mundo: aparece na caixa enquanto ela espera
+// ENTER para avançar a página, confirmar uma escolha ou fechar a fala.
+if (_box_alive) {
+	var _hint_x = textbox_x + textbox_width - 18;
+	var _hint_y = textbox_y + textbox_height - 13;
+	draw_interact_hint(_hint_x, _hint_y, 0.6);
 }
 

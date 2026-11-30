@@ -148,6 +148,19 @@ if (!variable_global_exists("savepoint_intro_done")) global.savepoint_intro_done
 // nunca chegar sem a flag definida. O valor real vem do save (save_extra_globals).
 if (!variable_global_exists("rodape_intro_done")) global.rodape_intro_done = false;
 
+// Escolha dos colonizadores e falas da aldeia. Saves antigos não tinham estes
+// campos: nascem aqui para o obj_fade e os diálogos nunca lerem "undefined".
+if (!variable_global_exists("indigenas_entregues")) global.indigenas_entregues = false;
+if (!variable_global_exists("dilema_respondido"))   global.dilema_respondido   = false;
+if (!variable_global_exists("roda_aviso_visto"))    global.roda_aviso_visto    = false;
+if (!variable_global_exists("missao_reconhecimento_dada")) global.missao_reconhecimento_dada = false;
+if (!variable_global_exists("ind_paje_pos_itagibe")) global.ind_paje_pos_itagibe = false;
+if (!variable_global_exists("colonizador_reencontro")) global.colonizador_reencontro = false;
+if (!variable_global_exists("ind_paje1"))     global.ind_paje1     = false;
+if (!variable_global_exists("ind_cacadora1")) global.ind_cacadora1 = false;
+if (!variable_global_exists("ind_crianca1"))  global.ind_crianca1  = false;
+if (!variable_global_exists("ind_guardi1"))   global.ind_guardi1   = false;
+
 // Anti-loop de warps: depois de uma transição, os warps ficam travados até o
 // player sair da máscara de todos eles (há destinos que caem em cima de um warp).
 if (!variable_global_exists("warp_suppressed")) global.warp_suppressed = false;

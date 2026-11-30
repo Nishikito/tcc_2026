@@ -1,0 +1,13 @@
+{
+  "$GMScript":"v1",
+  "%Name":"scr_dialogo_colonizador_primeiro_encontro",
+  "isCompatibility":false,
+  "isDnD":false,
+  "name":"scr_dialogo_colonizador_primeiro_encontro",
+  "parent":{
+    "name":"dialogue-npcs",
+    "path":"folders/Scripts/dialogue/dialogue-npcs.yy",
+  },
+  "resourceType":"GMScript",
+  "resourceVersion":"2.0",
+}

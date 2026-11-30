@@ -358,8 +358,96 @@ function cutscene_wait_fade() {
     return !instance_exists(obj_fade);
 }
 
-// ── Encontro com o guaraná (rm_inicio) ──────────────────────────────
-// Reposiciona sem animar (alinha o guaraná à altura do Talai antes da rolagem horizontal).
+// ── Vídeo da animação feita à mão ───────────────────────────────────
+// A sala dos professores usa câmera/viewport 4:3 (320x240 -> 1280x960).
+// Durante o vídeo trocamos tudo para 16:9 mantendo a mesma largura; ao voltar
+// ao gameplay, a função abaixo devolve exatamente o estado anterior.
+function cutscene_video_set_16_9() {
+    if (video_size_changed) exit;
+
+    var _cam = view_camera[0];
+    video_old_view_w = camera_get_view_width(_cam);
+    video_old_view_h = camera_get_view_height(_cam);
+    video_old_view_x = camera_get_view_x(_cam);
+    video_old_view_y = camera_get_view_y(_cam);
+    video_old_port_w = view_get_wport(0);
+    video_old_port_h = view_get_hport(0);
+    video_old_surf_w = surface_get_width(application_surface);
+    video_old_surf_h = surface_get_height(application_surface);
+    video_old_win_w = window_get_width();
+    video_old_win_h = window_get_height();
+    video_old_win_x = window_get_x();
+    video_old_win_y = window_get_y();
+
+    var _w = (video_old_win_w > 0) ? video_old_win_w : video_old_port_w;
+    var _h = round(_w * 9 / 16);
+    var _vw = video_old_view_w;
+    var _vh = round(_vw * 9 / 16);
+
+    window_set_size(_w, _h);
+    surface_resize(application_surface, _w, _h);
+    view_set_wport(0, _w);
+    view_set_hport(0, _h);
+    camera_set_view_size(_cam, _vw, _vh);
+    window_center();
+
+    video_size_changed = true;
+}
+
+function cutscene_video_restore_aspect() {
+    if (!video_size_changed) exit;
+
+    var _cam = view_camera[0];
+    camera_set_view_size(_cam, video_old_view_w, video_old_view_h);
+    camera_set_view_pos(_cam, video_old_view_x, video_old_view_y);
+    view_set_wport(0, video_old_port_w);
+    view_set_hport(0, video_old_port_h);
+    surface_resize(application_surface, video_old_surf_w, video_old_surf_h);
+    window_set_size(video_old_win_w, video_old_win_h);
+    window_set_position(video_old_win_x, video_old_win_y);
+
+    video_size_changed = false;
+}
+
+// Toca o arquivo da pasta Included Files em tela cheia e só termina quando ele
+// acabar (ou quando o player apertar ENTER, depois de 0,5 s).
+function cutscene_play_video(_file = "design_sem_nome.mp4") {
+    if (!action_started) {
+        action_started = true;
+        video_active = true;
+        video_wait_frames = 0;
+        cutscene_video_set_16_9();
+        video_open(_file);
+        video_enable_loop(false);
+        video_set_volume(1);
+    }
+    video_wait_frames++;
+
+    var _status = video_get_status();
+    var _dur   = video_get_duration();
+    var _pos   = video_get_position();
+    var _done  = false;
+
+    // video_get_position() vem em milissegundos (video_get_duration() também).
+    if (_status == video_status_playing && _dur > 0 && _pos >= _dur - 100) _done = true;
+    // Em algumas plataformas o vídeo fecha sozinho ao terminar.
+    if (_status == video_status_closed && video_wait_frames > 10) _done = true;
+    // Se o arquivo não abrir, não trava a cutscene para sempre (~90 s de folga).
+    if (video_wait_frames > room_speed * 90) _done = true;
+    if (video_wait_frames > room_speed / 2 && keyboard_check_pressed(vk_enter)) _done = true;
+
+    if (_done) {
+        video_close();
+        video_active = false;
+        cutscene_video_restore_aspect();
+        action_started = false;
+        return true;
+    }
+    return false;
+}
+
+// ── Encontro com o guaraná ──────────────────────────────────────────
+// Reposiciona sem animar (alinha o guaraná à coluna do Talai antes da rolagem vertical).
 function cutscene_place_at(_inst, _x, _y) {
     if (instance_exists(_inst)) {
         _inst.x = _x;

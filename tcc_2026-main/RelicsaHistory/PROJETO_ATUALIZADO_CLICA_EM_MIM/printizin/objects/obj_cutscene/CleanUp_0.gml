@@ -1,4 +1,10 @@
 // Roda ao destruir o objeto E quando a room muda (ex.: a cena manda o player pra outra room)
+if (video_active) {
+    video_close();
+    video_active = false;
+}
+cutscene_video_restore_aspect();
+
 if (surface_exists(dark_surf)) surface_free(dark_surf);
 
 // devolve a câmera se ela estava deslocada pela tremida

@@ -49,6 +49,10 @@ function scr_cena_teachers(_id) {
                 [cutscene_player_fall_out, 0.3, sfxFall],
                 [cutscene_wait, 40],
                 [cutscene_dark_to_black, 30],
+
+                // 5) animação feita à mão: depois da queda, antes do primeiro
+                // diálogo no mundo da história (cena1_acordar, em rm_inicio).
+                [cutscene_play_video, "design_sem_nome.mp4"],
                 [cutscene_wait, 30],
                 [cutscene_goto_room, rm_inicio, 193, 408, ""],
             ];

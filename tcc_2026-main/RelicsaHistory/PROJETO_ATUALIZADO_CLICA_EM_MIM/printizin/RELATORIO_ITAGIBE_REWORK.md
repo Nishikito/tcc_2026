@@ -251,7 +251,7 @@ Validação: 24 `.gml` balanceados, 62 nomes conferidos, 485 JSON válidos, 0 ca
 - **Cena:** `scripts/scr_cena_mundo/scr_cena_mundo.gml` ganhou o caso `mundo_guarana_encontro` (o prefixo `mundo` já aponta para esse script registrado, então não foi criado recurso novo). Sequência: trava o player → vira o Talai para o lado do guaraná → revela o inimigo → `cutscene_roll_to()` faz ele rolar da posição das árvores até perto do Talai girando o sprite e parar em pé → `cutscene_face_player()` → espera 18 frames → diálogo → `cutscene_move_axis()` aproxima até 30 px → espera 12 frames → `cutscene_battle_encounter()` cria o `obj_battle_transition` com o inimigo do mapa e o ID `Guarana`.
 - **Ações novas** (em `scripts/scr_cutscene_actions/scr_cutscene_actions.gml`, script existente): `cutscene_roll_to()` move em linha reta com `lengthdir` e gira `image_angle` uma volta completa até parar; `cutscene_battle_encounter()` passa o struct `enemy`/`enemy_id_value` que o Create da transição exige.
 - **Diálogo:** `scripts/scr_game_text/scr_game_text.gml` ganhou `mundo_guarana_surpreso` com a fala exata "Oxi, o que um guaraná ta fazendo aqui???" e a chave explícita `talaib-surpreso` (`spr_talaiB_surpreso_visual_novel`), independente da sala.
-- **Ajuste após o teste:** a rolagem estava diagonal (o guaraná vinha de y=128 até os pés do Talai em y=224). Agora, antes de aparecer, a ação `cutscene_place_at()` alinha o guaraná ao `y` do Talai; o destino da rolagem usa o mesmo `y`, então `cutscene_roll_to()` anda **só no eixo X**, em linha reta horizontal. Depois ele para, vira para o Talai e segue o diálogo/aproximação/batalha como antes.
+- **Ajuste após o teste:** a rolagem estava diagonal. Agora, antes de aparecer, a ação `cutscene_place_at()` alinha o guaraná ao `x` do Talai; o destino da rolagem usa o mesmo `x`, então `cutscene_roll_to()` anda **só no eixo Y**, em linha reta vertical (caindo de cima até perto do Talai). Depois ele para, vira para o Talai e segue o diálogo/aproximação/batalha como antes. O encontro foi movido para `rm_corredor_pra_praia`.
 - `validar_cena_guarana()` confere a cena, as ações (inclusive o alinhamento horizontal), o diálogo, os dois creation codes e os flags `hasCreationCode` no `.yy`. Validação passou (489 JSON, 36 `.gml`, 103 nomes, 161 funções); **jogo não executado**. Nenhum recurso novo.
 - Atenção: o IDE já reescreveu `rm_inicio.yy` e zerou os `hasCreationCode` dos dois instances. Isso não quebra mais o encontro: `obj_settings/Step_0.gml` tem um fallback que configura o trigger e esconde o guaraná quando os creation codes não vêm. Os flags foram reaplicados no `.yy`, mas o fallback cobre novas reescritas.
 
@@ -321,3 +321,144 @@ Os cinco recursos já existiam em `sounds/` e estavam registrados no `.yyp`; nen
 - `global.overworld_music_finished` marca o fim definitivo quando `global.cutscene_active` começa dentro da `RoomTeachers_1`, evitando que a música volte se o jogador revisitá-la. Vai no save (`save_extra_globals`) e é zerado no novo jogo. `save_load_game()` e `obj_battle_transition` desligam o som e limpam `overworld_music_on` para o estado ser recalculado na chegada.
 - O controle usa também `audio_is_playing(SndCastleFunk)` como rede de segurança, para não reiniciar o loop nem deixar dois loops simultâneos.
 - `validar_musica_overworld()` cruza a lista da função com os `.yy` de `rooms/` (falha se alguma sala da pasta ficar de fora) e confere os pontos de ligar/desligar. Validação passou (492 JSON, 48 `.gml`, 114 nomes, 165 funções); **jogo não executado** pelo assistente.
+
+## 28. Vídeo da animação feita à mão
+
+- O MP4 `Design sem nome.mp4` (1920×1080, ~29,4 s) foi copiado para `datafiles/design_sem_nome.mp4` e registrado em `IncludedFiles` no `.yyp`. O nome em minúsculas sem espaços é o que o GameMaker usa em tempo de execução.
+- Nova ação `cutscene_play_video()` em `scr_cutscene_actions.gml`: abre o vídeo com `video_open()`, toca em tela cheia, espera `video_get_position()` chegar a `video_get_duration()` e fecha com `video_close()`. ENTER pula depois de 0,5 s e há uma folga de 90 s para não travar se o arquivo falhar.
+- `obj_cutscene/Draw_0.gml` desenha o frame devolvido por `video_draw()` esticado para a view, por cima da escuridão; `CleanUp_0.gml` fecha o vídeo se a sala mudar antes do fim.
+- A `RoomTeachers_1` usa view/porta 4:3 (320×240 → 1280×960), que amassava o vídeo 16:9. `cutscene_video_set_16_9()` troca janela, `application_surface`, porta e câmera para 16:9 (1280×720 / 320×180) só durante o vídeo; `cutscene_video_restore_aspect()` devolve os valores salvos quando ele termina (ou no `CleanUp`), então o gameplay volta a 4:3.
+- A ação foi inserida em `scr_cena_teachers.gml`, em `teachers_livro`, exatamente depois de `cutscene_player_fall_out` + `cutscene_dark_to_black` e antes de `cutscene_goto_room(rm_inicio, ...)` — ou seja, depois da queda na sala dos professores e antes da primeira fala no mundo da história (`cena1_acordar`).
+- `validar_video_cutscene()` confere o arquivo, o registro no `.yyp`, a ordem queda → vídeo → ida para `rm_inicio` e o desenho/fechamento do vídeo. Validação estática passou; **jogo não executado** pelo assistente.
+
+## 29. Limpeza dos diálogos e pedra interativa
+
+- Os blocos que você marcou como `/*deletar` / `/*deletado` foram **removidos de verdade** de `scr_game_text.gml` (`cena1_arbustos`, `cena1_surpresa`, `cena1_escolha1/_a/_b`, `cena1_mundo`, `cena1_escolha2/_a/_b`). As chamadas correspondentes saíram de `scr_cena_mundo.gml`, junto com os tremores que acompanhavam as falas antigas — antes elas abriam caixa vazia. O texto legado `rodape_intro` e o desfecho morto `rodape_join_party` em `obj_textbox/Draw_0.gml` também foram apagados. As falas ativas (`cena1_acordar`, `cena1_apresentacao`, `cena1_tutorial`, `mundo_savepoint_visto`, `rasiel_conversa`) ficaram intactas.
+- Corrigido o retrato `ralaiB-sorrindo` → `talaiB-sorrindo` em `cena1_apresentacao`.
+- As três falas da pedra saíram do tutorial e viraram o caso `cena1_pedra`. O tutorial só diz "Tenta aquela pedra."; a conversa acontece quando o player caminha até a pedra e aperta ENTER.
+- `tutorial_stone_ensure_spawn()` em `scr_party.gml` cria uma caixa de interação sobre `spr_pedrassa` (284, 312) em `rm_inicio`, reaproveitando `obj_speakblock` (nenhum objeto novo no `.yyp`). É chamada no Room Start do player e no retorno de batalha em `obj_settings`. A máscara é o próprio `spr_pedrassa`, então o contato acompanha o desenho da pedra.
+- Indicador único de ENTER: `draw_interact_hint()` / `draw_interact_hint_if_free()` em `scr_text.gml` desenham `spr_interact` + a palavra ENTER. Foi ligado em `obj_speakblock` (NPCs, placas, Rodapé e a pedra), `obj_save_point`, `obj_item_coletavel`, `obj_warpClick`, `obj_cutscene_trigger` (só quando `interact`) e `obj_carol_teachers_room`. Os dois objetos que eram invisíveis passaram a `visible:true` com Draw próprio que **não** desenha o sprite — o visual continua o mesmo, só o indicador aparece.
+- `obj_speakblock` não abre mais caixa vazia quando `text_id` está vazio (creation code perdido no IDE).
+- Validadores atualizados: `validar_dialogos()` (texto atual do Bobalhão), `validar_cena1()` (no lugar do antigo `validar_rodape_intro()`), `validar_indicadores_enter()` e `validar_musica_overworld()` (marker/refatoração). `python tools/validar_itagibe.py` passou inteiro; **jogo não executado** pelo assistente.
+
+## 30. Indicador de ENTER centralizado
+
+- O símbolo estava "torto" porque era desenhado na origem da instância (`x`, `y - sprite_yoffset`), e não no centro visual. A pedra, por exemplo, tem origem no canto superior esquerdo, então o ícone aparecia no canto da pedra.
+- Novo `draw_interact_hint_self()` em `scr_text.gml` calcula o centro com `sprite_get_width()/2 - sprite_get_xoffset()` e o topo com `sprite_get_yoffset()`, usando a máscara quando `sprite_index == -1` (caso da pedra) e respeitando `image_xscale`/`image_yscale` (warps com máscara esticada). Todos os interagíveis passaram a chamá-lo: `obj_speakblock`, `obj_save_point`, `obj_item_coletavel`, `obj_warpClick`, `obj_cutscene_trigger` e `obj_carol_teachers_room`.
+- `draw_interact_hint()` ganhou parâmetro de escala para o mesmo desenho servir dentro da caixa de texto. `obj_textbox/Draw_0.gml` agora mostra o símbolo no canto inferior direito da caixa enquanto ela espera ENTER (próxima página, escolha ou fechamento), com `_box_alive` para não desenhar na caixa que acabou de ser destruída.
+- O warp que exige ENTER (`obj_warpClick`) continua sem desenhar sprite — o Draw mostra só o indicador centralizado na máscara. `obj_warp`/`obj_warp1` continuam disparando por contato, sem ENTER.
+- `validar_indicadores_enter()` agora confere o cálculo do centro, o Draw de cada objeto e a dica na caixa de diálogo. `python tools/validar_itagibe.py` passou inteiro (22 verificações); **jogo não executado** pelo assistente.
+
+## 31. Frutas curativas da aldeia
+
+- Cinco efeitos novos, todos reaproveitando `apply_heal_to_player()` e sprites **já existentes** (nenhuma arte nova): maracujá 5 PV (`spr_maracuja`), caju 6 (`spr_caju`), cacau 8 (`spr_cacau`), cupuaçu 10 (`spr_cupuacu_eu_acho`) e abacaxi 12 (`spr_abacaxi`).
+- `item_is_heal()` em `scr_inventory_use.gml` reconhece os cinco efeitos: com HP cheio o item não é gasto. Os diálogos de coleta ficaram em `scr_dialogo_item.gml` e chamam `scr_inventory_add("consumable", ..., sprite, 1, "effect_fruta_*")`.
+- Cinco instâncias de `obj_item_coletavel` foram colocadas em `rm_aldeia_indigena`, cada uma com `item_uid` próprio (`fruta_aldeia_*_1`) para uma colheita não apagar as outras.
+- Os indígenas não são mais só decoração: quatro `obj_speakblock` foram postos sobre os gráficos existentes em `rm_aldeia_indigena`, com scripts **separados** e rotas explícitas em `scr_game_text.gml` (o prefixo `ind` não cai no fallback automático):
+  - `scr_dialogo_indigena_paje` — caju e cacau, com a desconfiança em relação ao navio;
+  - `scr_dialogo_indigena_cacadora` — cupuaçu e abacaxi;
+  - `scr_dialogo_indigena_crianca` — maracujá e o "círculo" desenhado pelos colonizadores;
+  - `scr_dialogo_indigena_guardi` — resume as curas e coloca o dilema.
+- Rubricas entre parênteses continuam sendo indicações cênicas passadas ao retrato (`talaiB-pensando`, `rasiel-falando`), nunca falas soltas.
+
+## 32. Escolha dos colonizadores: Alferes Joaquim
+
+- O primeiro colonizador já mandava falar com o Alferes Joaquim de Albuquerque "a Oeste". Foi colocado um `obj_speakblock` com `spr_colonizador1` em `rm_praia_oeste` (a sala a Oeste), com `text_id = "alferes_missao"`.
+- `scr_dialogo_alferes.gml` apresenta a missão e usa `scr_option()` com três saídas: **entregar os indígenas**, **recusar e defender a aldeia** ou **esperar**. Navegação com W/S e confirmação com ENTER já existiam em `obj_textbox`.
+- A escolha escreve `global.indigenas_entregues` e `global.dilema_respondido`. Ambas entram em `save_extra_globals()`, `save_reset_progress()` e `obj_settings/Create_0.gml` (saves antigos sem o campo não leem `undefined`). As flags das conversas indígenas e da placa da roda também foram persistidas.
+- `obj_textbox/Draw_0.gml` ganhou dois `after_dialog_action`: `entregar_indigenas` leva à vila vazia em (22, 159); `recusar_entrega` leva à roda em (400, 210). `global.warp_suppressed` é ligado nas duas saídas para não disparar warp ao nascer.
+
+## 33. Vila vazia e roda do Itagibe
+
+- `rm_aldeia_indigena_vazia` é um clone da aldeia com os 12 gráficos de pessoas removidos e sem `obj_speakblock`. O warp de saída e os frutos permanecem com o Creation Code copiado.
+- `obj_fade/Other_7.gml` redireciona qualquer warp com destino `rm_aldeia_indigena` para a clone quando `global.indigenas_entregues == true`; as coordenadas de chegada continuam as mesmas porque as salas têm o mesmo layout.
+- `rm_roda_itagibe` é uma sala de **mundo** circular (não uma nova sala de batalha): view 320×240, mosaico da praia escondido e círculo desenhado por código em `obj_roda_visual/Draw_0.gml` — nenhuma arte foi gerada.
+- Dentro da roda: `ObjMonsterItagibe` na entrada, `ObjMonsterMoncoes` no centro (o mini-boss da caravela citado nos diálogos) e uma placa `obj_speakblock` com `scr_dialogo_roda.gml`. Ambos os monstros usam o sistema RH existente: `ObjMonsterMoncoes` é filho de `ObjMonsterTest` com `enemy_id = "MonstroDasMocoes"` **antes** de `event_inherited()`, e `get_rh_enemy_object()` já aponta esse ID para `obj_rh_en_monstro_das_mocoes` (HP 420). A batalha continua na `rm_rh_battle` padrão; a vitória devolve o jogador à roda.
+- O warp `obj_warpClick` em `rm_praia_oeste` (700, 150) entra na roda; a saída da roda devolve à praia em (400, 200).
+
+## 34. Registro, validação e pendências do IDE
+
+- `tools/registrar_nova_fase.py` reaplica de forma idempotente: 11 scripts novos, `ObjMonsterMoncoes`, `obj_roda_visual`, as duas rooms no `.yyp`/`RoomOrderNodes`/`.resource_order`, e reconstrói as rooms clonadas. Rode `python tools/registrar_nova_fase.py` **depois** de salvar/fechar o IDE se ele descartar recursos novos ao reescrever os `.yy`.
+- `tools/validar_itagibe.py` ganhou `validar_fase_aldeia_roda()`: confere registro, HP dos cinco efeitos, `item_is_heal()`, sprites/UIs das frutas, rotas explícitas, as 4 falas, a clonagem sem pessoas, os monstros e o desenho circular, as opções do Alferes, os teleportes, o redirecionamento dos warps e as flags no save/reset. `python tools/validar_itagibe.py` passou inteiro (28 verificações); **o jogo não foi compilado nem executado** neste ambiente.
+- Corrigido `function scr_dialogo_paje(){` → `function scr_dialogo_paje(_text_id){`: o script usa `_text_id` no `switch` e quebraria em tempo de execução quando chamado pelo fallback de `paje_*`.
+
+## 35. Erro de abertura no IDE: `isDnd`
+
+- O Gerador escreveu `"isDnD":false` (D maiúsculo) nas instâncias novas. JSON é válido e o validador antigo passava, mas o leitor do GameMaker exige exatamente `"isDnd":false`; por isso o IDE recusou as quatro rooms.
+- Corrigido nas 21 instâncias de `rm_aldeia_indigena`, `rm_aldeia_indigena_vazia`, `rm_praia_oeste` e `rm_roda_itagibe`, e também em `tools/registrar_nova_fase.py` (tanto em `instancia_linha()` quanto em `criar_roda()`), para uma reaplicação não reintroduzir o erro.
+- `validar_json()` agora percorre todas as instâncias de `rooms/*/*.yy` e falha se o campo estiver errado. `python tools/registrar_nova_fase.py` + `python tools/validar_itagibe.py` passaram: 575 JSON, 426 instâncias com `isDnd` correto, 30 verificações `[ok]`. **Jogo não executado** neste ambiente.
+
+## 36. Ordem da escolha: Itagibe -> paje -> colonizador
+
+- A escolha deixou de ficar disponível de imediato no Alferes. Quatro funções em `scr_save_system.gml` descrevem o progresso: `dilema_itagibe_vencido()` (usa `save_enemy_defeated("Itagibe")`), `dilema_paje_revisitado()`, `dilema_preparado_para_reencontro()` e `dilema_pode_ser_escolhido()`.
+- Novas flags `ind_paje_pos_itagibe` e `colonizador_reencontro` entram em `save_extra_globals()`, `save_reset_progress()` e `obj_settings/Create_0.gml`. Saves antigos não leem `undefined`.
+- `scr_dialogo_colonizador_primeiro_encontro.gml` agora duas fases:
+  - **primeiro contato**: entrega a Relíquia e a missão de *reconhecer os povos naturais para capacitá-los à civilização*, com a referência explícita à história do Brasil e a indicação de falar com o Alferes Joaquim de Albuquerque, a Oeste;
+  - **reencontro**: só mostra as três opções depois de o Itagibe ter caído e o paje ter sido ouvido de novo. É nesse reencontro que `global.colonizador_reencontro` vira `true` e a missão muda de "reconhecer" para "entregar".
+- `scr_dialogo_indigena_paje.gml` ganhou a segunda conversa pós-Itagibe (`ind_paje_pos_itagibe = true`). Até lá, o paje só repete a fala das frutas e lembra da roda.
+- `scr_dialogo_alferes.gml` continua com as mesmas opções e `after_dialog_action`, mas só as oferece quando `dilema_pode_ser_escolhido()` é verdadeiro. Se o jogador chegar antes da hora, o Alferes manda voltar ao colonizador.
+
+## 37. Warps da escolha
+
+- `tools/ajustar_warps_escolha.py` reaplica, sem apagar trabalho feito no IDE: entrada da roda em `rm_praia_oeste` (`inst_F1A00011`, 700/150 -> 388/161), saída da roda de volta à praia (400/200) e saída da vila vazia para `rm_caminho_dps_dus_indiu`.
+- O Creation Code da vila vazia tinha `target_room = "rm_caminho_dps_dus_indiu"` (string, não ID de sala) e `target_y = 1442` numa sala de altura 500. Agora usa o identificador da sala e (40, 250), dentro do corredor do caminho.
+- `obj_textbox/Draw_0.gml` faz a recusa nascer em (388, 161), o mesmo destino do warp da praia, em vez de (400, 210).
+- `obj_fade/Other_7.gml` continua redirecionando qualquer warp para `rm_aldeia_indigena` à clone vazia quando `global.indigenas_entregues == true`.
+- O IDE reescreveu `rm_roda_itagibe` com o círculo de `spr_copa`, o Itagibe e o warp de saída; descartou as instâncias geradas para `obj_roda_visual`/`ObjMonsterMoncoes`. O validador foi ajustado ao estado real salvo pelo IDE, mantendo a checagem do mapeamento RH do Monstro das Monções.
+- `validar_sequencia_escolha()` confere funções, flags, gating dos diálogos e os quatro warps. `python tools/validar_itagibe.py` passou inteiro (33 verificações `[ok]`); **jogo não compilado nem executado** neste ambiente.
+
+## 38. Correção da missão: ela é do Alferes, na Praia Oeste
+
+- As seções 36–37 acima descreviam a missão no primeiro colonizador (`rm_conecta_caminho_praia`). Isso estava errado: **toda a missão de reconhecimento é do outro colonizador, o Alferes Joaquim de Albuquerque, em `rm_praia_oeste`**.
+- `scr_dialogo_colonizador_primeiro_encontro.gml` voltou a apenas entregar a Relíquia, dizer *"Fala com o Alferes Joaquim de Albuquerque. Ele está a Oeste, na praia."* e encerrar. Não há mais missão nem opções de escolha nele.
+- `scr_dialogo_alferes.gml` agora tem três estados:
+  1. **entrega da missão** — "reconhecer os povos naturais destas terras", "capacitá-los à civilização, como manda a história do Brasil". Flag `missao_reconhecimento_dada` (salva/resetada/iniciada como as demais);
+  2. **travamento** — sem Itagibe vencido ou sem o paje revisto, o Alferes manda voltar;
+  3. **reencontro** — depois de Itagibe + paje, o Alferes recebe o retorno, marca `colonizador_reencontro = true` e só então mostra as três opções.
+- A ordem correta é: primeiro colonizador (encaminha) → Alferes (dá a missão) → roda/Itagibe → paje de novo → **reencontro com o Alferes na Praia Oeste** → escolha.
+
+## 39. Rodapé/Rasiel interagindo com os NPCs
+
+- O Rodapé é um `obj_speakblock` que segue o Talai. Antes, ele concorria com os NPCs pelo mesmo `ENTER` e só dizia "Vamos em frente, Talai" — daí parecer que falava somente com o Talai.
+- `companion_interaction_blocked()` (em `scr_party.gml`) cede a interação a qualquer speakblock com `text_id` válido ao alcance. `obj_speakblock/Step_0.gml` e `Draw_0.gml` usam o teste, então o ícone e a fala do NPC têm prioridade.
+- `companion_dialogue_id()` escolhe a fala pelo progresso: praia, aldeia, roda, missão recebida, pós-Itagibe, pós-paje, reencontro, pós-recusa e pós-entrega. As nove rotas estão em `scr_game_text.gml` com retrato `rasiel-*`.
+- Todas as falas de repetição dos indígenas, da roda e do Alferes ganharam uma linha do Rasiel, incluindo a fala pós-decisão.
+
+## 40. Warps faltando (aldeia e roda)
+
+- `tools/ajustar_warps_escolha.py` foi ampliado: agora recria o arquivo de Creation Code quando o IDE o apaga, força `hasCreationCode: true` e corrige `isDnd` nas instâncias que toca.
+- Aldeia principal: os warps **existem no `.yy`, mas eram `obj_warp`/`obj_warp1`, que têm `visible:false`** — o IDE não os mostrava e o jogador não via o aviso de `ENTER`, daí parecer que a aldeia estava sem warps. `inst_44975551` (-7/96) e `inst_43626FAE` (310/1141) agora são `obj_warpClick` (visível no editor e com indicador no jogo), com o mesmo destino de antes e o Creation Code reescrito. A vila vazia recebeu o mesmo tratamento.
+- Roda: `inst_R1000005` (394/-15) tinha o código apagado pelo IDE → volta para a Praia Oeste em (400, 200), onde está o Alferes. `inst_R1000006` (200/285) também virou `obj_warpClick` e leva à aldeia para a conversa do paje depois do Itagibe; `obj_fade` redireciona para a vila vazia se a entrega já tiver ocorrido.
+- Caminho posterior: `inst_2AD805E1` (1493/218), outra extremidade sem código, fecha o ciclo voltando à Praia Oeste em (773, 228).
+- `python tools/ajustar_warps_escolha.py` + `python tools/validar_itagibe.py` passaram: 575 JSON, 674 instâncias com `isDnd`, 34 verificações `[ok]`. O reaplicador também passou a gravar os `.yy` no formato do IDE (instância em uma linha só), sem bagunçar o diff. **Jogo não compilado nem executado** neste ambiente. Se o IDE estiver aberto, salve/close e reabre o projeto uma vez para ele ver os arquivos novos — se ele revertê-los, rode o reaplicador de novo com o IDE fechado.
+
+## 41. O Talai não pode mais atravessar ocas e árvores
+
+- Causa: ocas (`spr_oca`) e árvores (`spr_arvore1/2/3`) são **gráficos da camada `Assets_1`**, não instâncias de objeto. O Step do `ObjPlayer` só testa `place_meeting(..., ObjWall)`; as poucas `ObjWall` da aldeia ficavam só na base das ocas, então o Talai atravessava o sprite das ocas e de algumas árvores.
+- `scenery_wall_ensure_spawn()` (em `scr_party.gml`) lê os elementos de `Assets_1` no Room Start e cria `ObjWall` invisíveis usando `layer_get_all_elements`, `layer_sprite_get_sprite/x/y/xscale/yscale` e `sprite_get_width/height`. Nada é salvo no `.yy`: se o IDE reescrever a sala, as paredes são refeitas na próxima entrada.
+- Ocas ganham uma parede com 94% da largura e 70% da altura do sprite; árvores ganham só uma caixa de tronco de ~22×18 px na base, para não fechar a aldeia inteira. Warps, spawn, frutas e os quatro interlocutores entram na lista de exclusão (`point_in_rectangle` com margem).
+- Os indígenas estavam **em cima das ocas** (paje 628/235, cacadora 716/229, criança 926/323, guardião 765/402). Seus Creation Codes agora os deslocam para a faixa livre em frente: (628/290), (716/290), (926/360) e (765/470), mantendo o `ENTER` alcançável.
+- `rm_aldeia_indigena_vazia` entrou em `room_is_story_world()`: antes usava a máscara estreita de `SprPlayer`, enquanto a aldeia povoada usava `spr_talaiB_B` (21×41). Agora as duas usam a mesma forma/máscara.
+- `validar_colisao_cenario()` confere a criação das paredes, o Room Start do player, a máscara da vila vazia e as novas posições dos NPCs. `python tools/validar_itagibe.py` passou com **35 verificações `[ok]`**. **Jogo não compilado nem executado** neste ambiente.
+
+## 42. Caminho da caravela: Talai/Rodapé preservados e encontro com o Itagibe restaurado
+
+- `room_is_story_world()` não incluía `rm_caminho_dps_dus_indiu` nem `rm_roda_itagibe`. Por isso, ao sair da aldeia, `talai_apply_form()` voltava ao `SprPlayer` de overworld e `companion_ensure_spawn()` descartava o Rodapé (ele só acompanha o grupo nas salas dessa lista). As duas salas entraram na lista; a máscara do TalaiB agora é a mesma em toda a sequência aldeia → caminho → roda.
+- A cutscene do Itagibe não disparava porque `inst_A7ED0E3` (`obj_cutscene_trigger` da roda) chega ao jogo sem Creation Code: `scene_id` fica `""` e o `Step` do gatilho **destrói a instância** antes de testar colisão. O fallback só cobria o guaraná (`rm_inicio`/`rm_corredor_pra_praia`).
+- `obj_cutscene_trigger/Step_0.gml` ganhou o fallback `room == rm_roda_itagibe` → `scene_id = "mundo_itagibe_encontro"`, `once = true`. Não depende mais do Creation Code que o IDE apaga.
+- `scr_cena_mundo.gml` ganhou `case "mundo_itagibe_encontro"`: trava o player, o guardião vira para o Talai, duas falas e `cutscene_battle_encounter(_it, "Itagibe", "mundo_itagibe_encontro")`. A cena retorna `[]` se o Itagibe já estiver em `global.defeated_enemies`, então batalha/fala não repetem; a derrota libera a cena como no guaraná.
+- `scr_game_text.gml` ganhou `mundo_itagibe_aparece` (Rodapé + Talai surpreso) e `mundo_itagibe_desafio` (Itagibe sem retrato + Talai bravo), ambos com sprites de retrato do mundo da história.
+- O IDE também reescreveu a vila vazia e trocou o ID do warp de saída: `inst_74E7AD7B` virou `inst_793EB18F` (226/1145), mantendo o destino `rm_caminho_dps_dus_indiu` em (40/250). Validador e reaplicador foram atualizados ao ID atual para não criar warp duplicado; o reaplicador converte esse warp para `obj_warpClick` preservando `scaleX=13.8`.
+- `validar_encontro_itagibe()` confere gatilho, cena, falas e a permanência do `room_is_story_world(room)` no `scr_party`. `python tools/ajustar_warps_escolha.py` + `python tools/validar_itagibe.py` passaram: 575 JSON, 677 instâncias com `isDnd`, **36 verificações `[ok]`**. **Jogo não compilado nem executado** neste ambiente.
+
+## 43. Monstro das Monções na praia → praia/caminho vazios → falas indígenas
+
+- O mini-boss já existia como recurso (`ObjMonsterMoncoes` → `obj_rh_en_monstro_das_mocoes`), mas **nenhuma sala tinha uma instância dele**: o IDE descartou a que estava na roda. Agora `monstro_mocoes_ensure_spawn()` (em `scr_party.gml`) cria o monstro em `(620,250)` de `rm_praia_oeste`, chamada todos os steps por `obj_settings/Step_0.gml` (o player recriado após batalha não dispara Room Start).
+- Gatilho: só depois de `dilema_respondido == true`, recusa (`!indigenas_entregues`), **Itagibe vencido** (`dilema_itagibe_vencido()`) e derrota ainda não registrada. Assim a ordem narrativa continua "começa pela roda" e a vitória do monstro não libera a missão pulando o paje.
+- Duas salas novas, criadas por `tools/registrar_salas_vazias_praia.py` (idempotente, clona como `criar_vila_vazia()` e registra no `.yyp` + `RoomOrderNodes`):
+  - `rm_praia_oeste_vazia`: sem `graphic_ALFERES01`, sem o speakblock do Alferes e sem o warp da roda; o warp `inst_F1A00005` leva direto ao conecta vazio.
+  - `rm_conecta_caminho_praia_vazia`: sem `graphic_45AE7F57` e sem o speakblock do primeiro colonizador; `inst_F1B00001` volta à praia vazia. Save point, paredes e os demais warps foram preservados.
+- `obj_rh_battle_controller/Step_0.gml`: na vitória, se `current_enemy_id == "MonstroDasMocoes"`, `battle_return_room` vira `rm_praia_oeste_vazia` (mantendo as coordenadas da luta). `obj_fade/Other_7.gml` redireciona qualquer warp para a praia/conecta originais às cópias depois da vitória — cobre o retorno do `rm_caminho_dps_dus_indiu`.
+- `room_is_story_world()` inclui as duas salas novas: o Talai mantém o spr_talaiB e o Rodapé não desaparece no trecho pós-batalha.
+- Falas diferentes: os quatro scripts indígenas (`scr_dialogo_indigena_paje`, `_cacadora`, `_crianca`, `_guardi`) abrem com um bloco `save_enemy_defeated("MonstroDasMocoes")` antes da repetição normal. O paje só reforça `ind_paje_pos_itagibe` se o Itagibe realmente caiu. O Rodapé ganha `rasiel_pos_moncoes` em `companion_dialogue_id()` e em `scr_game_text.gml`.
+- Durante a edição o IDE reescreveu `rm_roda_itagibe` e apagou os Creation Codes dos warps de saída; `python tools/ajustar_warps_escolha.py` os restaurou. `python tools/validar_itagibe.py` passou com **37 verificações `[ok]`** (577 JSON, 763 instâncias com `isDnd`). **Jogo não compilado nem executado** neste ambiente. Com o IDE fechado, rode `ajustar_warps_escolha.py` e `registrar_salas_vazias_praia.py` se ele salvar de novo; depois reabra o projeto uma vez.

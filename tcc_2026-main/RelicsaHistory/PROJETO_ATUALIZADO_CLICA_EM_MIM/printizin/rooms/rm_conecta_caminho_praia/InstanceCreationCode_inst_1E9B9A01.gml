@@ -1,1 +1,1 @@
-text_id = "colonizador_primeiro_encontro";
+text_id = "colonizador_primeiro_contato";

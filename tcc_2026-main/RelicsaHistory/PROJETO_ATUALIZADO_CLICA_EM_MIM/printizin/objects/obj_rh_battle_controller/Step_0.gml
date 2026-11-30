@@ -442,6 +442,12 @@ switch (state) {
         // Volta para onde a batalha começou. O ObjPlayer precisa ser recriado
         // pelo obj_settings (muitas salas não têm um no editor).
         global.battle_return_room = global.pre_battle_room;
+
+        // O Monstro das Monções é vencido na praia: a praia e o caminho que
+        // vêm depois passam a ser as cópias vazias (como a vila na entrega).
+        if (global.current_enemy_id == "MonstroDasMocoes") {
+            global.battle_return_room = rm_praia_oeste_vazia;
+        }
         global.battle_return_x    = global.pre_battle_x;
         global.battle_return_y    = global.pre_battle_y;
         global.battle_return_face = global.pre_battle_face;

@@ -1,5 +1,6 @@
 global.sans = false;
 global.sans1 = false;
+global.colonizador1 = false;
 global.carol_dialogue_finished = false;
 global.carol = false;
 global.carol1 = false;

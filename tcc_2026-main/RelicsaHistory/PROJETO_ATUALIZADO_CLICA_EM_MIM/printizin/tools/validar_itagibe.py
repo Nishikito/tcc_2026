@@ -53,8 +53,8 @@ TOCADOS = [
     "rooms/RoomRefeitorio/InstanceCreationCode_inst_9AA662.gml",
     "scripts/scr_cutscene_actions/scr_cutscene_actions.gml",
     "scripts/scr_cena_mundo/scr_cena_mundo.gml",
-    "rooms/rm_inicio/InstanceCreationCode_inst_39ECD459.gml",
-    "rooms/rm_inicio/InstanceCreationCode_inst_1B9162E2.gml",
+    "rooms/rm_corredor_pra_praia/InstanceCreationCode_inst_39ECD459.gml",
+    "rooms/rm_corredor_pra_praia/InstanceCreationCode_inst_1B9162E2.gml",
     "objects/obj_settings/Create_0.gml",
     "objects/obj_settings/Step_0.gml",
     "objects/obj_battle_transition/Step_0.gml",
@@ -65,6 +65,37 @@ TOCADOS = [
     "objects/obj_warp/Step_0.gml",
     "objects/obj_warp1/Step_0.gml",
     "objects/obj_warpClick/Step_0.gml",
+    "objects/obj_cutscene_trigger/Step_0.gml",
+    # Fase da aldeia / escolha do Alferes / roda do Itagibe.
+    "scripts/effect_fruta_maracuja/effect_fruta_maracuja.gml",
+    "scripts/effect_fruta_caju/effect_fruta_caju.gml",
+    "scripts/effect_fruta_cacau/effect_fruta_cacau.gml",
+    "scripts/effect_fruta_cupuacu/effect_fruta_cupuacu.gml",
+    "scripts/effect_fruta_abacaxi/effect_fruta_abacaxi.gml",
+    "scripts/scr_dialogo_item/scr_dialogo_item.gml",
+    "scripts/scr_inventory_use/scr_inventory_use.gml",
+    "scripts/scr_dialogo_indigena_paje/scr_dialogo_indigena_paje.gml",
+    "scripts/scr_dialogo_indigena_cacadora/scr_dialogo_indigena_cacadora.gml",
+    "scripts/scr_dialogo_indigena_crianca/scr_dialogo_indigena_crianca.gml",
+    "scripts/scr_dialogo_indigena_guardi/scr_dialogo_indigena_guardi.gml",
+    "scripts/scr_dialogo_alferes/scr_dialogo_alferes.gml",
+    "scripts/scr_dialogo_roda/scr_dialogo_roda.gml",
+    "scripts/scr_dialogo_colonizador_primeiro_encontro/scr_dialogo_colonizador_primeiro_encontro.gml",
+    "scripts/scr_dialogo_paje/scr_dialogo_paje.gml",
+    "objects/obj_fade/Other_7.gml",
+    "objects/ObjMonsterMoncoes/Create_0.gml",
+    "objects/obj_roda_visual/Create_0.gml",
+    "objects/obj_roda_visual/Draw_0.gml",
+    "rooms/rm_aldeia_indigena/InstanceCreationCode_inst_A1000001.gml",
+    "rooms/rm_aldeia_indigena/InstanceCreationCode_inst_A1000002.gml",
+    "rooms/rm_aldeia_indigena/InstanceCreationCode_inst_A1000003.gml",
+    "rooms/rm_aldeia_indigena/InstanceCreationCode_inst_A1000004.gml",
+    "rooms/rm_aldeia_indigena/InstanceCreationCode_inst_A1000011.gml",
+    "rooms/rm_praia_oeste/InstanceCreationCode_inst_F1A00010.gml",
+    "rooms/rm_praia_oeste/InstanceCreationCode_inst_F1A00011.gml",
+    "rooms/rm_roda_itagibe/InstanceCreationCode_inst_R1000005.gml",
+    "rooms/rm_caminho_dps_dus_indiu/InstanceCreationCode_inst_B4FB262.gml",
+    "rooms/rm_aldeia_indigena_vazia/InstanceCreationCode_inst_793EB18F.gml",
 ]
 
 
@@ -86,6 +117,17 @@ def validar_json() -> set[str]:
             if isinstance(valor, str) and valor:
                 nomes.add(valor)
     print(f"[ok] {len(arquivos)} arquivos .yy/.yyp são JSON válidos")
+
+    # JSON válido não basta: o leitor do IDE exige nomes de campo exatos.
+    instancias = 0
+    for arquivo in RAIZ.glob("rooms/*/*.yy"):
+        for linha in arquivo.read_text(encoding="utf-8").splitlines():
+            if '"$GMRInstance":"v4"' not in linha:
+                continue
+            instancias += 1
+            if '"isDnD"' in linha or '"isDnd":false' not in linha:
+                raise RuntimeError(f"instância com campo isDnd inválido em {arquivo}: {linha[:120]}")
+    print(f"[ok] {instancias} instâncias de room usam o campo isDnd do GameMaker")
     return nomes
 
 
@@ -273,9 +315,9 @@ def validar_dialogos() -> None:
          "Onde será que o René deve estar? Vou ver com alguém da nossa sala.",
          "talai-pensando"),
         ("historia_bobalhao", "E aí mano, tudo bem?", "talai-falando"),
-        ("historia_bobalhao", "opa, tô bem.", None),
-        ("historia_bobalhao", "Cê ciu pra onde o René foi por acaso?", "talai-falando"),
-        ("historia_bobalhao", "acho que ele foi pra sala do professor de matemática", None),
+        ("historia_bobalhao", "Opa, tô bem.", None),
+        ("historia_bobalhao", "Cê viu pra onde o René foi por acaso?", "talai-falando"),
+        ("historia_bobalhao", "Acho que ele foi pra sala do professor de matemática.", None),
         ("historia_bobalhao", "Ah, valeu", "talai-sorrindo"),
     ]
     for caso, texto, retrato in falas:
@@ -385,7 +427,7 @@ def validar_companion() -> None:
 
     falar = (RAIZ / "objects/obj_speakblock/Step_0.gml").read_text(encoding="utf-8")
     for trecho in ("place_meeting(x,y,ObjPlayer)", "keyboard_check_pressed(vk_enter)",
-                   "create_textbox(text_id)"):
+                   "create_textbox(_alvo)"):
         if trecho not in falar:
             raise RuntimeError(f"o speakblock não dá o ENTER ao companion: {trecho}")
     dialogo = (RAIZ / "scripts/scr_game_text/scr_game_text.gml").read_text(encoding="utf-8")
@@ -395,34 +437,42 @@ def validar_companion() -> None:
     print("[ok] companion Rasiel: obj_speakblock, scr_party, depth por pés, rm_inicio e ENTER")
 
 
-def validar_rodape_intro() -> None:
-    """Apresentação do Rodapé antes de ele entrar na party."""
+def validar_cena1() -> None:
+    """Cena 1: só as falas ativas; blocos deletados fora do texto e da cutscene."""
     dialogo = (RAIZ / "scripts/scr_game_text/scr_game_text.gml").read_text(encoding="utf-8")
-    falas = [
-        ("Olá, tudo bem?", "rasiel-sorrindo"),
-        ("Você teve uma baita queda, está machucado?", "rasiel-preocupado"),
-        ("O-Onde eu tô?!?!", "talaib-preocupado"),
-        ("Você tá no Brasil", "rasiel-explicando"),
-        ("Como assim???", "talaib-preocupado"),
-        ("Você está no Brasil, mas especificamente na época do descobrimento", "rasiel-explicando"),
-        ("O QUE??? COMO ISSO É POSSÍVEL?????", "talaib-surpreso"),
-        ("(Vish, o muleke vai endoidar)", "rasiel-desacreditado"),
-        ("Olha, eu não sei como te explicar isso, mas vou te ajudar a voltar pra casa. E aliás, meu nome é Rodapé!", "rasiel-sorrindo"),
-        ("(Rodapé, sério mesmo?)", "talaib-pensando"),
-        ("Tá... o meu nome é Talai", "talaib-falando"),
-        ("Prazer em te conhecer! Irei te seguir pra te ajudar nessa aventura", "rasiel-sorrindo"),
-    ]
-    if 'case "rodape_intro":' not in dialogo:
-        raise RuntimeError("scr_game_text não tem o caso rodape_intro")
-    inicio = dialogo.index('case "rodape_intro":')
-    trecho = dialogo[inicio:dialogo.index("\t}", inicio)]
-    for texto, retrato in falas:
-        chamada = f'scr_text("{texto}", "{retrato}");'
-        if chamada not in trecho:
-            raise RuntimeError(f"falta a fala da apresentação: {chamada}")
-    if 'scr_text("Rodapé entrou para a party");' not in trecho:
-        raise RuntimeError("a última fala (sem sprite) não está na apresentação")
+    cena = (RAIZ / "scripts/scr_cena_mundo/scr_cena_mundo.gml").read_text(encoding="utf-8")
 
+    ativos = ("cena1_acordar", "cena1_apresentacao", "cena1_tutorial", "cena1_pedra")
+    for caso in ativos:
+        if f'case "{caso}":' not in dialogo:
+            raise RuntimeError(f"a Cena 1 perdeu a fala {caso}")
+    # A pedra é a exceção: não é chamada pela cutscene, é interação com ENTER.
+    for caso in ("cena1_acordar", "cena1_apresentacao", "cena1_tutorial"):
+        if f'[cutscene_dialogue, "{caso}"]' not in cena:
+            raise RuntimeError(f"a cutscene não chama {caso}")
+
+    # O usuário marcou estes blocos como deletados: não podem voltar como fala
+    # nem como chamada (senão abriam caixa vazia).
+    deletados = ("cena1_arbustos", "cena1_surpresa", "cena1_escolha1",
+                 "cena1_mundo", "cena1_escolha2", "rodape_intro")
+    for caso in deletados:
+        if f'case "{caso}":' in dialogo or f'"{caso}"' in cena:
+            raise RuntimeError(f"o texto deletado {caso} ainda está sendo usado")
+    for trecho in ("/*deletar", "/*deletado", "/* 1.2 — primeira escolha"):
+        if trecho in dialogo:
+            raise RuntimeError(f"comentário de bloco deletado sobrou: {trecho}")
+    if 'scr_text("Que legal!", "ralaiB-sorrindo")' in dialogo:
+        raise RuntimeError("o retrato do Talai continua com o typo ralaiB")
+    if 'case "rodape_join_party":' in (RAIZ / "objects/obj_textbox/Draw_0.gml").read_text(encoding="utf-8"):
+        raise RuntimeError("o desfecho legado rodape_join_party não foi removido")
+
+    # A fala da pedra saiu do tutorial e virou interação com ENTER.
+    tutorial = dialogo[dialogo.index('case "cena1_tutorial":'):]
+    tutorial = tutorial[:tutorial.index("return;")]
+    if "Tenta aquela pedra." not in tutorial or "Uma pedra. Só uma pedra." in tutorial:
+        raise RuntimeError("a fala da pedra não foi separada do tutorial")
+
+    # Retratos do TalaiB/Rodapé continuam funcionando.
     texto = (RAIZ / "scripts/scr_text/scr_text.gml").read_text(encoding="utf-8")
     for trecho in ('string_pos("talaib-", _who) == 1', "talaiB_vn_sprite(",
                    "string_delete(_who, 1, 7)"):
@@ -439,29 +489,23 @@ def validar_rodape_intro() -> None:
     spawn = (RAIZ / "scripts/scr_party/scr_party.gml").read_text(encoding="utf-8")
     for trecho in ("global.rodape_intro_done",
                    "if (!global.rodape_intro_done && room == rm_inicio) {",
-                   'global.after_dialog_action = "rodape_join_party";',
-                   'create_textbox("rodape_intro")', "global.dialog_active = true"):
+                   'cutscene_play("mundo_floresta_abertura")'):
         if trecho not in spawn:
-            raise RuntimeError(f"o spawn não dispara a apresentação: {trecho}")
-    # A apresentação não pode disparar em RoomSalasCorredor nem em outra sala posterior.
+            raise RuntimeError(f"o spawn não dispara a Cena 1: {trecho}")
     if "if (!global.rodape_intro_done) {" in spawn:
-        raise RuntimeError("a apresentação ainda pode disparar fora de rm_inicio")
+        raise RuntimeError("a Cena 1 ainda pode disparar fora de rm_inicio")
+    if "is_following   = true;" not in spawn:
+        raise RuntimeError("party_begin_follow não liga o seguimento")
 
     caixa = (RAIZ / "objects/obj_textbox/Draw_0.gml").read_text(encoding="utf-8")
-    for trecho in ('case "rodape_join_party":', "party_begin_follow(global.companion_inst)"):
-        if trecho not in caixa:
-            raise RuntimeError("o fim do diálogo não coloca o Rodapé na party")
     # Retrato grande do Rasiel (speaker_side = -1) espelhado, olhando para o Talai.
     for trecho in ("var _esc  = speaker_side[page];", "if (_esc == -1) _lx += _lw;",
                    "draw_sprite_ext(_lspr, 0, _lx,", "_esc, 1, 0, c_white, 1)"):
         if trecho not in caixa:
             raise RuntimeError("o retrato do Rasiel não foi virado para a esquerda")
 
-    party = (RAIZ / "scripts/scr_party/scr_party.gml").read_text(encoding="utf-8")
-    if "is_following   = true;" not in party:
-        raise RuntimeError("party_begin_follow não liga o seguimento")
+    print("[ok] Cena 1: falas ativas preservadas, blocos deletados removidos")
 
-    print("[ok] introdução do Rodapé: 13 falas, retratos talaiB e party no fim")
 
 
 def validar_forma_talai() -> None:
@@ -471,7 +515,9 @@ def validar_forma_talai() -> None:
         raise RuntimeError("room_is_story_world desapareceu")
     inicio = vn.index("function room_is_story_world")
     lista = vn[inicio:vn.index("}", inicio)]
-    salas = ("rm_inicio", "rm_aldeia_indigena", "rm_caminho_para_oca",
+    salas = ("rm_inicio", "rm_aldeia_indigena", "rm_aldeia_indigena_vazia",
+             "rm_praia_oeste_vazia", "rm_conecta_caminho_praia_vazia",
+             "rm_caminho_dps_dus_indiu", "rm_roda_itagibe", "rm_caminho_para_oca",
              "rm_conecta_caminho_praia", "rm_corredor_pra_praia")
     for sala in salas:
         if f"case {sala}:" not in lista:
@@ -527,7 +573,7 @@ def validar_forma_talai() -> None:
 
 
 def validar_cena_guarana() -> None:
-    """rm_inicio: o guaraná rola, Talai se surpreende, ele se aproxima e começa a batalha."""
+    """rm_corredor_pra_praia: o guaraná rola, Talai se surpreende, ele se aproxima e começa a batalha."""
     cena = (RAIZ / "scripts/scr_cena_mundo/scr_cena_mundo.gml").read_text(encoding="utf-8")
     if 'case "mundo_guarana_encontro":' not in cena:
         raise RuntimeError("scr_cena_mundo não tem a cena do guaraná")
@@ -548,11 +594,13 @@ def validar_cena_guarana() -> None:
                    "function cutscene_battle_encounter"):
         if funcao not in acoes:
             raise RuntimeError(f"falta a ação {funcao}")
-    # A rolagem tem que ser horizontal: o guaraná é alinhado ao y do Talai antes de aparecer.
-    if "[cutscene_place_at, _g, _g.x, _stop_y]" not in trecho:
-        raise RuntimeError("o guaraná não é alinhado à altura do Talai antes de rolar")
-    if "var _stop_y = ObjPlayer.y;" not in trecho:
-        raise RuntimeError("o destino da rolagem não está na altura do Talai")
+    # A rolagem tem que ser vertical: o guaraná é alinhado ao x do Talai antes de aparecer.
+    if "[cutscene_place_at, _g, _stop_x, _g.y]" not in trecho:
+        raise RuntimeError("o guaraná não é alinhado à coluna do Talai antes de rolar")
+    if "var _stop_x = ObjPlayer.x;" not in trecho or "var _stop_y = ObjPlayer.y + _side * 88;" not in trecho:
+        raise RuntimeError("o destino da rolagem não está na coluna do Talai")
+    if '"Y_FIRST"' not in trecho:
+        raise RuntimeError("a aproximação depois da fala não é vertical")
     rolagem = acoes[acoes.index("function cutscene_roll_to"):]
     for trecho2 in ("point_distance(_inst.x, _inst.y, _tx, _ty)",
                     "_inst.image_angle += _inst.roll_spd",
@@ -572,24 +620,26 @@ def validar_cena_guarana() -> None:
     if fala not in dialogo:
         raise RuntimeError("o diálogo do guaraná não usa o retrato talaiB surpreso")
 
-    sala = carregar_json(RAIZ / "rooms/rm_inicio/rm_inicio.yy")
+    sala = carregar_json(RAIZ / "rooms/rm_corredor_pra_praia/rm_corredor_pra_praia.yy")
     insts = {i["%Name"]: i for l in sala["layers"] for i in l.get("instances", [])}
     for nome, objeto in (("inst_39ECD459", "obj_cutscene_trigger"),
                          ("inst_1B9162E2", "obj_rh_en_guarana")):
         inst = insts.get(nome)
         if inst is None or inst["objectId"]["name"] != objeto:
-            raise RuntimeError(f"{nome} não é mais um {objeto} em rm_inicio")
+            raise RuntimeError(f"{nome} não é mais um {objeto} em rm_corredor_pra_praia")
 
-    gatilho = (RAIZ / "rooms/rm_inicio/InstanceCreationCode_inst_39ECD459.gml").read_text(encoding="utf-8")
-    escondido = (RAIZ / "rooms/rm_inicio/InstanceCreationCode_inst_1B9162E2.gml").read_text(encoding="utf-8")
+    gatilho = (RAIZ / "rooms/rm_corredor_pra_praia/InstanceCreationCode_inst_39ECD459.gml").read_text(encoding="utf-8")
+    escondido = (RAIZ / "rooms/rm_corredor_pra_praia/InstanceCreationCode_inst_1B9162E2.gml").read_text(encoding="utf-8")
     nativo = (insts["inst_39ECD459"].get("hasCreationCode")
               and insts["inst_1B9162E2"].get("hasCreationCode")
               and 'scene_id = "mundo_guarana_encontro";' in gatilho
               and "visible = false;" in escondido)
     # O IDE reescreve .yy e pode derrubar os creation codes; o obj_settings cobre isso.
     settings = (RAIZ / "objects/obj_settings/Step_0.gml").read_text(encoding="utf-8")
+    gatilho_obj = (RAIZ / "objects/obj_cutscene_trigger/Step_0.gml").read_text(encoding="utf-8")
     fallback = ('_t.scene_id = "mundo_guarana_encontro";' in settings
-                and "with (obj_rh_en_guarana) visible = false;" in settings)
+                and "with (obj_rh_en_guarana) visible = false;" in settings
+                and 'if (scene_id == "")' in gatilho_obj)
     if not (nativo or fallback):
         raise RuntimeError("nem o creation code nem o fallback configuram o encontro")
 
@@ -867,13 +917,13 @@ def validar_musica_overworld() -> None:
             raise RuntimeError(f"room_is_overworld() não inclui {sala} (pasta overworld)")
 
     passo = (RAIZ / "objects/obj_settings/Step_0.gml").read_text(encoding="utf-8")
-    inicio = passo.index("// ── MÚSICA DO OVERWORLD")
+    inicio = passo.index("// ── MÚSICA POR SALA")
     musica = passo[inicio:passo.index("// ── TEMPO DE JOGO", inicio)]
     for trecho in ("room_is_overworld(room)", "room != RoomTeachers_1",
                    "global.overworld_music_finished", "global.cutscene_active",
                    "!instance_exists(obj_fade_intro)", "!global.dialog_active",
-                   "audio_play_sound(SndCastleFunk, 10, true)",
-                   "audio_stop_sound(SndCastleFunk)"):
+                   "audio_play_sound(_wanted_track, 10, true)",
+                   "stop_all_ambient_music()"):
         if trecho not in musica:
             raise RuntimeError(f"a música do overworld perdeu: {trecho}")
 
@@ -887,6 +937,69 @@ def validar_musica_overworld() -> None:
     if "global.overworld_music_on = false;" not in transicao:
         raise RuntimeError("a batalha não libera a música para voltar a tocar")
     print("[ok] música overworld: SndCastleFunk após a abertura, para na RoomTeachers")
+
+
+def validar_indicadores_enter() -> None:
+    """Pedra interativa e indicador de ENTER em todos os interagíveis do mundo."""
+    texto = (RAIZ / "scripts/scr_text/scr_text.gml").read_text(encoding="utf-8")
+    for trecho in ("function draw_interact_hint(", "function draw_interact_hint_if_free(",
+                   "function interact_hint_source()", "function draw_interact_hint_self(",
+                   "sprite_get_width(_spr) / 2 - sprite_get_xoffset(_spr)",
+                   "y - sprite_get_yoffset(_spr) * image_yscale",
+                   '"ENTER", 0.55 * _scale, 0.55 * _scale, 0'):
+        if trecho not in texto:
+            raise RuntimeError(f"o indicador de ENTER perdeu: {trecho}")
+
+    party = (RAIZ / "scripts/scr_party/scr_party.gml").read_text(encoding="utf-8")
+    for trecho in ("function tutorial_stone_ensure_spawn()",
+                   'text_id      = "cena1_pedra"', "mask_index   = spr_pedrassa"):
+        if trecho not in party:
+            raise RuntimeError(f"a pedra interativa perdeu: {trecho}")
+    for arquivo in ("objects/ObjPlayer/Other_4.gml", "objects/obj_settings/Step_0.gml"):
+        if "tutorial_stone_ensure_spawn();" not in (RAIZ / arquivo).read_text(encoding="utf-8"):
+            raise RuntimeError(f"{arquivo} não cria a pedra interativa")
+
+    alvos = {
+        "obj_speakblock": "place_meeting(x, y, ObjPlayer)",
+        "obj_save_point": "if (near_player)",
+        "obj_item_coletavel": "if (no_alcance)",
+        "obj_warpClick": "place_meeting(x, y, ObjPlayer)",
+        "obj_cutscene_trigger": 'if (!interact || scene_id == ""',
+        "obj_carol_teachers_room": "place_meeting(x + 20, y + 20, ObjPlayer)",
+    }
+    for obj, trecho in alvos.items():
+        yy = carregar_json(RAIZ / "objects" / obj / f"{obj}.yy")
+        if not any(e.get("eventType") == 8 and e.get("eventNum") == 0
+                   for e in yy.get("eventList", [])):
+            raise RuntimeError(f"{obj} não tem evento Draw para o indicador")
+        desenho = (RAIZ / "objects" / obj / "Draw_0.gml").read_text(encoding="utf-8")
+        if "draw_interact_hint_self(" not in desenho or trecho not in desenho:
+            raise RuntimeError(f"o Draw de {obj} não centraliza o ENTER quando devia")
+
+    # O warp que exige ENTER (obj_warpClick) continua invisível: o Draw não
+    # chama draw_self(), senão o sprite do warp apareceria na sala.
+    if "draw_self()" in (RAIZ / "objects/obj_warpClick/Draw_0.gml").read_text(encoding="utf-8"):
+        raise RuntimeError("o Draw do warp desenhou o sprite que devia ficar invisível")
+
+    # Caixa de diálogo: mesma dica, agora dentro da caixa, enquanto espera ENTER.
+    caixa = (RAIZ / "objects/obj_textbox/Draw_0.gml").read_text(encoding="utf-8")
+    for trecho in ("var _box_alive = true;", "if (_box_alive) {",
+                   "draw_interact_hint(_hint_x, _hint_y, 0.6)",
+                   "textbox_x + textbox_width - 18",
+                   "textbox_y + textbox_height - 13"):
+        if trecho not in caixa:
+            raise RuntimeError(f"a caixa de diálogo não mostra o ENTER: {trecho}")
+
+    # Estes dois eram invisíveis: sem visible=true o evento Draw nunca rodaria.
+    for obj in ("obj_warpClick", "obj_cutscene_trigger"):
+        yy = carregar_json(RAIZ / "objects" / obj / f"{obj}.yy")
+        if yy.get("visible") is not True:
+            raise RuntimeError(f"{obj} precisa ficar visível para desenhar o indicador")
+
+    fala = (RAIZ / "objects/obj_speakblock/Step_0.gml").read_text(encoding="utf-8")
+    if 'text_id != ""' not in fala and '_alvo != ""' not in fala:
+        raise RuntimeError("o speakblock ainda pode abrir caixa vazia sem text_id")
+    print("[ok] ENTER centralizado na pedra, NPCs, warps e caixa de diálogo")
 
 
 def simular() -> None:
@@ -974,6 +1087,446 @@ def simular() -> None:
           f"de 98 px ({2 * largura_giro / 98 * 100:.0f}% < 40%)")
 
 
+def validar_video_cutscene() -> None:
+    """Vídeo da animação: depois da queda em RoomTeachers_1, antes da fala em rm_inicio."""
+    video = RAIZ / "datafiles/design_sem_nome.mp4"
+    if not video.is_file() or video.stat().st_size < 1000:
+        raise RuntimeError("o vídeo da animação não está em datafiles/design_sem_nome.mp4")
+    yyp = carregar_json(RAIZ / "printizin2meajuda_corrigido.yyp")
+    if not any(f.get("name") == "design_sem_nome.mp4" for f in yyp.get("IncludedFiles", [])):
+        raise RuntimeError("o vídeo não está registrado como Included File no .yyp")
+
+    cena = (RAIZ / "scripts/scr_cena_teachers/scr_cena_teachers.gml").read_text(encoding="utf-8")
+    queda = "[cutscene_player_fall_out, 0.3, sfxFall]"
+    video_acao = '[cutscene_play_video, "design_sem_nome.mp4"]'
+    ida = "[cutscene_goto_room, rm_inicio, 193, 408, \"\"]"
+    if queda not in cena or video_acao not in cena or ida not in cena:
+        raise RuntimeError("a cena teachers_livro perdeu a queda, o vídeo ou a ida para rm_inicio")
+    if not (cena.index(queda) < cena.index(video_acao) < cena.index(ida)):
+        raise RuntimeError("o vídeo não está entre a queda e a chegada ao mundo da história")
+
+    acoes = (RAIZ / "scripts/scr_cutscene_actions/scr_cutscene_actions.gml").read_text(encoding="utf-8")
+    if "function cutscene_play_video" not in acoes or "video_open(_file)" not in acoes:
+        raise RuntimeError("falta a ação que abre/toca o vídeo")
+    if ("function cutscene_video_set_16_9" not in acoes
+            or "function cutscene_video_restore_aspect" not in acoes
+            or "cutscene_video_set_16_9();" not in acoes
+            or "cutscene_video_restore_aspect();" not in acoes):
+        raise RuntimeError("a troca 4:3 -> 16:9 -> 4:3 do vídeo não está ligada")
+    desenho = (RAIZ / "objects/obj_cutscene/Draw_0.gml").read_text(encoding="utf-8")
+    limpeza = (RAIZ / "objects/obj_cutscene/CleanUp_0.gml").read_text(encoding="utf-8")
+    if "video_draw()" not in desenho or "video_close()" not in limpeza:
+        raise RuntimeError("o vídeo não é desenhado ou não é fechado ao trocar de sala")
+    if "cutscene_video_restore_aspect();" not in limpeza:
+        raise RuntimeError("a proporção 4:3 não volta se a sala mudar durante o vídeo")
+    print("[ok] vídeo da animação: queda -> vídeo 16:9 -> volta 4:3 no gameplay")
+
+
+def validar_fase_aldeia_roda() -> None:
+    """Fase das frutas curativas, escolha do Alferes e roda do Itagibe."""
+    efeitos = {
+        "effect_fruta_maracuja": 5,
+        "effect_fruta_caju": 6,
+        "effect_fruta_cacau": 8,
+        "effect_fruta_cupuacu": 10,
+        "effect_fruta_abacaxi": 12,
+    }
+    novos_scripts = [
+        *efeitos,
+        "scr_dialogo_indigena_paje", "scr_dialogo_indigena_cacadora",
+        "scr_dialogo_indigena_crianca", "scr_dialogo_indigena_guardi",
+        "scr_dialogo_alferes", "scr_dialogo_roda",
+    ]
+    novos_objetos = ["ObjMonsterMoncoes", "obj_roda_visual"]
+    novas_rooms = ["rm_aldeia_indigena_vazia", "rm_roda_itagibe"]
+
+    yyp = (RAIZ / "printizin2meajuda_corrigido.yyp").read_text(encoding="utf-8")
+    for nome in novos_scripts + novos_objetos + novas_rooms:
+        if f'"name":"{nome}"' not in yyp:
+            raise RuntimeError(f"recurso da fase não registrado no .yyp: {nome}")
+    for nome in novas_rooms:
+        if f'"roomId":{{"name":"{nome}"' not in yyp:
+            raise RuntimeError(f"room não está no RoomOrderNodes: {nome}")
+    print("[ok] fase da aldeia/roda registrada no .yyp e no RoomOrderNodes")
+
+    # Cura: efeito,HP e inventário reconhecendo o efeito.
+    uso = (RAIZ / "scripts/scr_inventory_use/scr_inventory_use.gml").read_text(encoding="utf-8")
+    for nome, hp in efeitos.items():
+        codigo = (RAIZ / "scripts" / nome / f"{nome}.gml").read_text(encoding="utf-8")
+        if f"apply_heal_to_player({hp});" not in codigo:
+            raise RuntimeError(f"{nome} não cura {hp} PV")
+        if f'"{nome}"' not in uso:
+            raise RuntimeError(f"item_is_heal() não reconhece {nome}")
+
+    item = (RAIZ / "scripts/scr_dialogo_item/scr_dialogo_item.gml").read_text(encoding="utf-8")
+    frutas = {
+        "item_fruta_maracuja": "spr_maracuja",
+        "item_fruta_caju": "spr_caju",
+        "item_fruta_cacau": "spr_cacau",
+        "item_fruta_cupuacu": "spr_cupuacu_eu_acho",
+        "item_fruta_abacaxi": "spr_abacaxi",
+    }
+    for text_id, sprite in frutas.items():
+        if f'case "{text_id}":' not in item or "scr_inventory_add(" not in item:
+            raise RuntimeError(f"falta o diálogo de coleta de {text_id}")
+        if sprite not in item:
+            raise RuntimeError(f"{text_id} não usa o sprite {sprite}")
+    print("[ok] 5 frutas curativas: efeito, HP, sprite e item_is_heal()")
+
+    # Rotas explícitas: o prefixo "ind" não resolve por convenção.
+    game_text = (RAIZ / "scripts/scr_game_text/scr_game_text.gml").read_text(encoding="utf-8")
+    for rota in [
+        "ind_paje_frutas", "ind_cacadora_frutas", "ind_crianca_frutas",
+        "ind_guardi_dilema", "alferes_missao", "roda_aviso",
+        "scr_dialogo_indigena_paje", "scr_dialogo_indigena_cacadora",
+        "scr_dialogo_indigena_crianca", "scr_dialogo_indigena_guardi",
+        "scr_dialogo_alferes", "scr_dialogo_roda",
+    ]:
+        if rota not in game_text:
+            raise RuntimeError(f"rota ausente em scr_game_text: {rota}")
+    print("[ok] diálogos indígenas e da escolha têm scripts separados e rotas explícitas")
+
+    # Instâncias na aldeia: 4 interlocutores + 5 frutas com UID único.
+    aldeia = carregar_json(RAIZ / "rooms/rm_aldeia_indigena/rm_aldeia_indigena.yy")
+    insts = [i for camada in aldeia["layers"] for i in (camada.get("instances") or [])]
+    fala = [i for i in insts if i["objectId"]["name"] == "obj_speakblock"]
+    colhe = [i for i in insts if i["objectId"]["name"] == "obj_item_coletavel"]
+    if {fala[i]["%Name"] for i in range(len(fala))} != {
+        "inst_A1000001", "inst_A1000002", "inst_A1000003", "inst_A1000004"
+    }:
+        raise RuntimeError("aldeia não tem os 4 speakblocks indígenas")
+    uids = []
+    for instancia in colhe:
+        nome = instancia["%Name"]
+        codigo = RAIZ / "rooms/rm_aldeia_indigena" / f"InstanceCreationCode_{nome}.gml"
+        texto = codigo.read_text(encoding="utf-8") if codigo.exists() else ""
+        uid = re.search(r'item_uid\s*=\s*"([^"]+)"', texto)
+        if not uid or uid.group(1) in uids:
+            raise RuntimeError(f"fruta da aldeia sem item_uid único: {nome}")
+        uids.append(uid.group(1))
+    if len(colhe) != 5:
+        raise RuntimeError("aldeia deve ter 5 frutas colhíveis")
+    print("[ok] aldeia: 4 indígenas interativos e 5 frutas com UIDs distintos")
+
+    # Vila vazia: clonada sem as 12 pessoas e sem falas.
+    vazia = carregar_json(RAIZ / "rooms/rm_aldeia_indigena_vazia/rm_aldeia_indigena_vazia.yy")
+    Graficos = {a.get("%Name") for camada in vazia["layers"] for a in (camada.get("assets") or [])}
+    pessoas = {
+        "graphic_68AB8C1A", "graphic_613606A5", "graphic_310BDE26", "graphic_688AE759",
+        "graphic_2CECBBA2", "graphic_6B4852FA", "graphic_54C50421", "graphic_E8BC8ED",
+        "graphic_3921FF44", "graphic_37CF282F", "graphic_46CAE348", "graphic_5D383F68",
+    }
+    if Graficos & pessoas:
+        raise RuntimeError("a vila clonada ainda mostra pessoas indígenas")
+    insts_vazia = [i for camada in vazia["layers"] for i in (camada.get("instances") or [])]
+    if any(i["objectId"]["name"] == "obj_speakblock" for i in insts_vazia):
+        raise RuntimeError("a vila vazia ainda tem interlocutores")
+    if not (RAIZ / "rooms/rm_aldeia_indigena_vazia/InstanceCreationCode_inst_44975551.gml").is_file():
+        raise RuntimeError("o warp de saída da vila vazia perdeu o Creation Code")
+    print("[ok] vila vazia: 12 pessoas removidas e warp preservado")
+
+    # Roda: o IDE manteve o círculo de spr_copa e o Itagibe; as instâncias
+    # geradas por código (obj_roda_visual / Moncoes) foram descartadas nele.
+    roda = carregar_json(RAIZ / "rooms/rm_roda_itagibe/rm_roda_itagibe.yy")
+    objs_roda = {i["objectId"]["name"] for camada in roda["layers"]
+                 for i in (camada.get("instances") or [])}
+    for preciso in ["ObjMonsterItagibe", "obj_warpClick"]:
+        if preciso not in objs_roda:
+            raise RuntimeError(f"a roda não tem {preciso}")
+    sprites_roda = {a.get("spriteId", {}).get("name") for camada in roda["layers"]
+                    for a in (camada.get("assets") or [])}
+    if "spr_copa" not in sprites_roda:
+        raise RuntimeError("a roda perdeu o círculo de spr_copa salvo no IDE")
+    moncoes = (RAIZ / "objects/ObjMonsterMoncoes/Create_0.gml").read_text(encoding="utf-8")
+    if moncoes.index('enemy_id = "MonstroDasMocoes";') > moncoes.index("event_inherited();"):
+        raise RuntimeError("enemy_id do mini-boss deve vir antes de event_inherited()")
+    dano = (RAIZ / "scripts/scr_damage_calculator/scr_damage_calculator.gml").read_text(encoding="utf-8")
+    if 'case "MonstroDasMocoes":' not in dano or "obj_rh_en_monstro_das_mocoes" not in dano:
+        raise RuntimeError("o ID do mini-boss não aponta para o inimigo RH certo")
+    print("[ok] roda: Itagibe + círculo spr_copa + batalha RH do Monstro das Monções")
+
+    # Escolha persistente e efeitos no fechamento da caixa.
+    alferes = (RAIZ / "scripts/scr_dialogo_alferes/scr_dialogo_alferes.gml").read_text(encoding="utf-8")
+    for trecho in ['scr_option("Entregar os indígenas"', 'scr_option("Recusar e defender a aldeia"',
+                   '"alferes_escolha_entregar"', '"alferes_escolha_recusar"',
+                   '"entregar_indigenas"', '"recusar_entrega"']:
+        if trecho not in alferes:
+            raise RuntimeError(f"a escolha do Alferes perdeu: {trecho}")
+    caixa = (RAIZ / "objects/obj_textbox/Draw_0.gml").read_text(encoding="utf-8")
+    if 'case "entregar_indigenas":' not in caixa or "room_goto(rm_aldeia_indigena_vazia);" not in caixa:
+        raise RuntimeError("entregar os indígenas não leva à vila vazia")
+    if 'case "recusar_entrega":' not in caixa or "room_goto(rm_roda_itagibe);" not in caixa:
+        raise RuntimeError("recusar a entrega não leva à roda")
+    fade = (RAIZ / "objects/obj_fade/Other_7.gml").read_text(encoding="utf-8")
+    if "target_room == rm_aldeia_indigena" not in fade or "rm_aldeia_indigena_vazia" not in fade:
+        raise RuntimeError("os warps para a aldeia não respeitam a escolha")
+    missao = (RAIZ / "scripts/scr_dialogo_colonizador_primeiro_encontro/"
+              "scr_dialogo_colonizador_primeiro_encontro.gml").read_text(encoding="utf-8")
+    if "Alferes Joaquim de Albuquerque" not in missao or "a Oeste" not in missao:
+        raise RuntimeError("a missão do colonizador 1 não aponta para o Alferes a Oeste")
+
+    save = (RAIZ / "scripts/scr_save_system/scr_save_system.gml").read_text(encoding="utf-8")
+    for flag in ["indigenas_entregues", "dilema_respondido", "roda_aviso_visto",
+                 "ind_paje1", "ind_cacadora1", "ind_crianca1", "ind_guardi1"]:
+        if f'"{flag}"' not in save or not re.search(rf"global\.{flag}\s*=\s*false;", save):
+            raise RuntimeError(f"flag da fase não salva/reseta: {flag}")
+    print("[ok] escolha do Alferes: opções, teleporte, persistência e missão conectada")
+
+
+def validar_sequencia_escolha() -> None:
+    """Itagibe -> paje -> reencontro com o Alferes -> escolha; Rodapé e warps."""
+    save = (RAIZ / "scripts/scr_save_system/scr_save_system.gml").read_text(encoding="utf-8")
+    for funcao in ["function dilema_itagibe_vencido()",
+                   "function dilema_paje_revisitado()",
+                   "function dilema_preparado_para_reencontro()",
+                   "function dilema_pode_ser_escolhido()"]:
+        if funcao not in save:
+            raise RuntimeError(f"falta a função de progresso: {funcao}")
+    flags = ["missao_reconhecimento_dada", "ind_paje_pos_itagibe", "colonizador_reencontro"]
+    for flag in flags:
+        if f'"{flag}"' not in save or f"global.{flag} = false;" not in save:
+            raise RuntimeError(f"flag da sequência não salva/reseta: {flag}")
+    settings = (RAIZ / "objects/obj_settings/Create_0.gml").read_text(encoding="utf-8")
+    for flag in flags:
+        if f'global.{flag} = false;' not in settings:
+            raise RuntimeError(f"flag da sequência sem init em obj_settings: {flag}")
+    print("[ok] sequência: funções de progresso, flags salvas/resetadas/iniciadas")
+
+    # O primeiro colonizador só encaminha ao Alferes; quem dá a missão é o da Praia Oeste.
+    colonizador = (RAIZ / "scripts/scr_dialogo_colonizador_primeiro_encontro/"
+                   "scr_dialogo_colonizador_primeiro_encontro.gml").read_text(encoding="utf-8")
+    if "Alferes Joaquim de Albuquerque" not in colonizador or "a Oeste" not in colonizador:
+        raise RuntimeError("o primeiro colonizador não manda falar com o Alferes a Oeste")
+    if "reconhecer os povos naturais" in colonizador or "scr_option(" in colonizador:
+        raise RuntimeError("a missão/escolha não pode ficar no primeiro colonizador")
+
+    alferes = (RAIZ / "scripts/scr_dialogo_alferes/scr_dialogo_alferes.gml").read_text(encoding="utf-8")
+    for trecho in ["Sua missão é reconhecer os povos naturais destas terras.",
+                   "capacitá-los à civilização", "história do Brasil",
+                   "global.missao_reconhecimento_dada = true;",
+                   "dilema_preparado_para_reencontro()",
+                   "global.colonizador_reencontro = true;",
+                   'scr_option("Entregar os indígenas", "alferes_escolha_entregar")',
+                   'scr_option("Recusar e defender a aldeia", "alferes_escolha_recusar")']:
+        if trecho not in alferes:
+            raise RuntimeError(f"a missão/escolha do Alferes perdeu: {trecho}")
+    paje = (RAIZ / "scripts/scr_dialogo_indigena_paje/scr_dialogo_indigena_paje.gml").read_text(encoding="utf-8")
+    if "global.ind_paje_pos_itagibe = true;" not in paje or "dilema_itagibe_vencido()" not in paje:
+        raise RuntimeError("o paje não confirma a segunda conversa pós-Itagibe")
+    print("[ok] missão no Alferes: Itagibe -> paje -> reencontro na Praia Oeste -> escolha")
+
+    # Rodapé/Rasiel: cede o ENTER aos NPCs e comenta cada etapa da missão.
+    party = (RAIZ / "scripts/scr_party/scr_party.gml").read_text(encoding="utf-8")
+    for trecho in ["function companion_interaction_blocked()", "function companion_dialogue_id()",
+                   "is_companion = true;", 'return "rasiel_pos_itagibe";', 'return "rasiel_pos_paje";',
+                   'return "rasiel_reencontro";']:
+        if trecho not in party:
+            raise RuntimeError(f"o companion perdeu: {trecho}")
+    speak = (RAIZ / "objects/obj_speakblock/Step_0.gml").read_text(encoding="utf-8")
+    if "companion_interaction_blocked()" not in speak or "companion_dialogue_id()" not in speak:
+        raise RuntimeError("o speakblock ainda não usa a fala dinâmica do Rodapé")
+    desenho = (RAIZ / "objects/obj_speakblock/Draw_0.gml").read_text(encoding="utf-8")
+    if "companion_interaction_blocked()" not in desenho:
+        raise RuntimeError("o Rodapé ainda desenha o ENTER em cima dos NPCs")
+    texto = (RAIZ / "scripts/scr_game_text/scr_game_text.gml").read_text(encoding="utf-8")
+    for caso in ["rasiel_praia", "rasiel_aldeia", "rasiel_roda", "rasiel_missao",
+                 "rasiel_pos_itagibe", "rasiel_pos_paje", "rasiel_reencontro",
+                 "rasiel_pos_recusa", "rasiel_pos_entrega"]:
+        if f'case "{caso}":' not in texto:
+            raise RuntimeError(f"falta a fala contextual do Rodapé: {caso}")
+    print("[ok] Rodapé: cede ENTER aos NPCs e fala conforme a missão")
+
+    # Warps alterados pela escolha e pelas rooms da aldeia/roda.
+    def instancias_de(nome: str):
+        dados = carregar_json(RAIZ / "rooms" / nome / f"{nome}.yy")
+        return [i for camada in dados["layers"] for i in (camada.get("instances") or [])]
+
+    def codigo_de(nome: str, iid: str) -> str:
+        arquivo = RAIZ / "rooms" / nome / f"InstanceCreationCode_{iid}.gml"
+        if not arquivo.is_file():
+            raise RuntimeError(f"{nome}/{iid} sem Creation Code")
+        inst = next(i for i in instancias_de(nome) if i.get("%Name") == iid)
+        if not inst.get("hasCreationCode"):
+            raise RuntimeError(f"{nome}/{iid} não está marcado com hasCreationCode")
+        return arquivo.read_text(encoding="utf-8")
+
+    entrada = codigo_de("rm_praia_oeste", "inst_F1A00011")
+    if "target_room = rm_roda_itagibe;" not in entrada:
+        raise RuntimeError("o warp da praia não aponta para a roda")
+    if not any(i.get("%Name") == "inst_F1A00011" for i in instancias_de("rm_praia_oeste")):
+        raise RuntimeError("a praia não tem mais o warp de entrada da roda")
+    if "target_room = rm_praia_oeste;" not in codigo_de("rm_roda_itagibe", "inst_R1000005"):
+        raise RuntimeError("a saída da roda não volta ao Alferes na praia")
+    if not any(i.get("%Name") == "inst_R1000006" for i in instancias_de("rm_roda_itagibe")):
+        raise RuntimeError("a roda não tem o warp para a aldeia depois do Itagibe")
+    if "target_room = rm_aldeia_indigena;" not in codigo_de("rm_roda_itagibe", "inst_R1000006"):
+        raise RuntimeError("o warp da roda não leva ao paje na aldeia")
+    if "target_room = rm_caminho_dps_dus_indiu;" not in codigo_de("rm_aldeia_indigena", "inst_43626FAE"):
+        raise RuntimeError("a aldeia não tem a saída sul para o caminho da caravela")
+    # obj_warp/obj_warp1 têm visible=false: o IDE esconde as instâncias e o
+    # jogador não vê o aviso de ENTER. A aldeia principal usa obj_warpClick.
+    for nome, iid in [("rm_aldeia_indigena", "inst_44975551"),
+                      ("rm_aldeia_indigena", "inst_43626FAE"),
+                      ("rm_aldeia_indigena_vazia", "inst_44975551"),
+                      ("rm_aldeia_indigena_vazia", "inst_793EB18F"),
+                      ("rm_roda_itagibe", "inst_R1000006")]:
+        inst = next((i for i in instancias_de(nome) if i.get("%Name") == iid), None)
+        if inst is None or inst["objectId"]["name"] != "obj_warpClick":
+            raise RuntimeError(f"o warp {nome}/{iid} não é visível (obj_warpClick)")
+    vazia = codigo_de("rm_aldeia_indigena_vazia", "inst_793EB18F")
+    if "target_room = rm_caminho_dps_dus_indiu;" not in vazia:
+        raise RuntimeError("a vila vazia não leva ao caminho da caravela")
+    if "target_room = rm_praia_oeste;" not in codigo_de("rm_caminho_dps_dus_indiu", "inst_2AD805E1"):
+        raise RuntimeError("a extremidade do caminho não volta à praia")
+    y = re.search(r"target_y\s*=\s*(\d+)", vazia)
+    if not y or int(y.group(1)) > 500:
+        raise RuntimeError("o warp da vila vazia nasce fora da sala destino")
+    for arquivo in RAIZ.glob("rooms/**/InstanceCreationCode_*.gml"):
+        if re.search(r'target_room\s*=\s*"', arquivo.read_text(encoding="utf-8")):
+            raise RuntimeError(f"target_room como string em {arquivo}")
+    caixa = (RAIZ / "objects/obj_textbox/Draw_0.gml").read_text(encoding="utf-8")
+    if "ObjPlayer.x = 388;" not in caixa or "ObjPlayer.y = 161;" not in caixa:
+        raise RuntimeError("a recusa não nasce no ponto da roda usado pelo warp")
+    print("[ok] warps: praia->roda->aldeia/praia, aldeia->caminho->praia e recusa na roda")
+
+
+def validar_colisao_cenario() -> None:
+    """O Talai não pode atravessar ocas/árvores da aldeia."""
+    party = (RAIZ / "scripts/scr_party/scr_party.gml").read_text(encoding="utf-8")
+    for trecho in ["function scenery_wall_ensure_spawn()",
+                   "layer_get_id(\"Assets_1\")", "layer_get_all_elements",
+                   "layer_get_element_type", "layerelementtype_sprite",
+                   "layer_sprite_get_sprite", "spr_oca", "spr_arvore1",
+                   "spr_arvore2", "spr_arvore3", "instance_create_depth",
+                   "is_scenery_wall = true;", "mask_index   = SprWall;",
+                   "image_xscale = _bw / 64;", "image_yscale = _bh / 64;",
+                   "array_push(_livres", "point_in_rectangle"]:
+        if trecho not in party:
+            raise RuntimeError(f"a colisão do cenário perdeu: {trecho}")
+    start = (RAIZ / "objects/ObjPlayer/Other_4.gml").read_text(encoding="utf-8")
+    if "scenery_wall_ensure_spawn();" not in start:
+        raise RuntimeError("o Room Start do player não cria as paredes do cenário")
+
+    # A vila esvaziada precisa da mesma máscara do TalaiB, senão a colisão
+    # muda de tamanho depois da escolha da caravela.
+    vn = (RAIZ / "scripts/scr_visual_novel/scr_visual_novel.gml").read_text(encoding="utf-8")
+    if "case rm_aldeia_indigena_vazia:" not in vn:
+        raise RuntimeError("a vila vazia não usa a forma/máscara do TalaiB")
+
+    # Os indígenas ficam em frente às ocas, fora da área recém-bloqueada.
+    for iid, y in [("A1000001", 290), ("A1000002", 290),
+                   ("A1000003", 360), ("A1000004", 470)]:
+        codigo = (RAIZ / "rooms/rm_aldeia_indigena" /
+                  f"InstanceCreationCode_inst_{iid}.gml").read_text(encoding="utf-8")
+        if not re.search(rf"\by\s*=\s*{y}\s*;", codigo):
+            raise RuntimeError(f"o interlocutor {iid} continua em cima da oca")
+    print("[ok] colisão: ocas/árvores ganham paredes e NPCs ficam em frente")
+
+
+def validar_encontro_itagibe() -> None:
+    """O caminho da caravela mantém o grupo e a roda dispara a cena do guardião."""
+    # O gatilho da roda chega sem Creation Code quando o IDE reescreve a sala.
+    gatilho = (RAIZ / "objects/obj_cutscene_trigger/Step_0.gml").read_text(encoding="utf-8")
+    for trecho in ['room == rm_roda_itagibe',
+                   'scene_id = "mundo_itagibe_encontro";',
+                   'cutscene_play(scene_id);']:
+        if trecho not in gatilho:
+            raise RuntimeError(f"o gatilho da roda perdeu: {trecho}")
+
+    cena = (RAIZ / "scripts/scr_cena_mundo/scr_cena_mundo.gml").read_text(encoding="utf-8")
+    for trecho in ['case "mundo_itagibe_encontro":',
+                   'save_enemy_defeated("Itagibe")',
+                   'instance_find(ObjMonsterItagibe, 0)',
+                   '[cutscene_dialogue, "mundo_itagibe_aparece"]',
+                   '[cutscene_dialogue, "mundo_itagibe_desafio"]',
+                   '[cutscene_battle_encounter, _it, "Itagibe", "mundo_itagibe_encontro"]']:
+        if trecho not in cena:
+            raise RuntimeError(f"a cena do Itagibe perdeu: {trecho}")
+
+    texto = (RAIZ / "scripts/scr_game_text/scr_game_text.gml").read_text(encoding="utf-8")
+    for text_id in ("mundo_itagibe_aparece", "mundo_itagibe_desafio"):
+        if f'case "{text_id}":' not in texto:
+            raise RuntimeError(f"falta o texto da cena do Itagibe: {text_id}")
+
+    party = (RAIZ / "scripts/scr_party/scr_party.gml").read_text(encoding="utf-8")
+    if "room_is_story_world(room)" not in party:
+        raise RuntimeError("o Rodapé deixou de acompanhar o Talai fora de rm_inicio")
+    print("[ok] Itagibe: gatilho sem Creation Code, cena, falas e batalha conectados")
+
+
+def validar_monstro_praia() -> None:
+    """Mini-boss na praia -> cópias vazias -> falas indígenas diferentes."""
+    for nome in ("rm_praia_oeste_vazia", "rm_conecta_caminho_praia_vazia"):
+        pasta = RAIZ / "rooms" / nome
+        if not (pasta / f"{nome}.yy").is_file():
+            raise RuntimeError(f"falta a sala vazia {nome}")
+        yyp = (RAIZ / "printizin2meajuda_corrigido.yyp").read_text(encoding="utf-8")
+        if f'"name":"{nome}"' not in yyp or f'"roomId":{{"name":"{nome}"' not in yyp:
+            raise RuntimeError(f"{nome} não está registrada no .yyp")
+
+    vazia = carregar_json(RAIZ / "rooms/rm_praia_oeste_vazia/rm_praia_oeste_vazia.yy")
+    insts = [i for camada in vazia["layers"] for i in (camada.get("instances") or [])]
+    if any(i["objectId"]["name"] == "obj_speakblock" or i["%Name"] == "inst_F1A00011"
+           for i in insts):
+        raise RuntimeError("a praia vazia ainda tem o Alferes ou o warp da roda")
+    if any(a.get("%Name") == "graphic_ALFERES01"
+           for camada in vazia["layers"] for a in (camada.get("assets") or [])):
+        raise RuntimeError("o gráfico do Alferes sobrou na praia vazia")
+    codigo = (RAIZ / "rooms/rm_praia_oeste_vazia/"
+              "InstanceCreationCode_inst_F1A00005.gml").read_text(encoding="utf-8")
+    if "target_room = rm_conecta_caminho_praia_vazia;" not in codigo:
+        raise RuntimeError("a praia vazia não leva ao conecta vazio")
+
+    conecta = carregar_json(
+        RAIZ / "rooms/rm_conecta_caminho_praia_vazia/rm_conecta_caminho_praia_vazia.yy")
+    if any(i["objectId"]["name"] == "obj_speakblock"
+           for camada in conecta["layers"] for i in (camada.get("instances") or [])):
+        raise RuntimeError("o conecta vazio ainda tem o primeiro colonizador")
+    if any(a.get("%Name") == "graphic_45AE7F57"
+           for camada in conecta["layers"] for a in (camada.get("assets") or [])):
+        raise RuntimeError("o gráfico do colonizador sobrou no conecta vazio")
+    codigo = (RAIZ / "rooms/rm_conecta_caminho_praia_vazia/"
+              "InstanceCreationCode_inst_F1B00001.gml").read_text(encoding="utf-8")
+    if "target_room = rm_praia_oeste_vazia;" not in codigo:
+        raise RuntimeError("o conecta vazio não volta à praia vazia")
+
+    party = (RAIZ / "scripts/scr_party/scr_party.gml").read_text(encoding="utf-8")
+    for trecho in ["function monstro_mocoes_ensure_spawn()",
+                   "if (room != rm_praia_oeste) return false;",
+                   "if (!dilema_itagibe_vencido()) return false;",
+                   'save_enemy_defeated("MonstroDasMocoes")',
+                   "instance_create_depth(620, 250, -100, ObjMonsterMoncoes)",
+                   'return "rasiel_pos_moncoes";']:
+        if trecho not in party:
+            raise RuntimeError(f"o spawn do Monstro das Monções perdeu: {trecho}")
+    if "monstro_mocoes_ensure_spawn();" not in (
+            RAIZ / "objects/obj_settings/Step_0.gml").read_text(encoding="utf-8"):
+        raise RuntimeError("o settings não chama o spawn do mini-boss")
+
+    ctrl = (RAIZ / "objects/obj_rh_battle_controller/Step_0.gml").read_text(encoding="utf-8")
+    if 'global.current_enemy_id == "MonstroDasMocoes"' not in ctrl or \
+            "global.battle_return_room = rm_praia_oeste_vazia;" not in ctrl:
+        raise RuntimeError("a vitória não devolve à praia vazia")
+    fade = (RAIZ / "objects/obj_fade/Other_7.gml").read_text(encoding="utf-8")
+    if "target_room = rm_praia_oeste_vazia;" not in fade or \
+            "target_room = rm_conecta_caminho_praia_vazia;" not in fade:
+        raise RuntimeError("o fade não redireciona para as cópias vazias")
+
+    for script in ("paje", "cacadora", "crianca", "guardi"):
+        texto = (RAIZ / f"scripts/scr_dialogo_indigena_{script}/"
+                        f"scr_dialogo_indigena_{script}.gml").read_text(encoding="utf-8")
+        if 'save_enemy_defeated("MonstroDasMocoes")' not in texto:
+            raise RuntimeError(f"{script} não tem fala pós-Monstro das Monções")
+    if 'case "rasiel_pos_moncoes":' not in (
+            RAIZ / "scripts/scr_game_text/scr_game_text.gml").read_text(encoding="utf-8"):
+        raise RuntimeError("falta a fala do Rodapé depois do mini-boss")
+
+    monstro = (RAIZ / "objects/ObjMonsterMoncoes/Create_0.gml").read_text(encoding="utf-8")
+    if monstro.index('enemy_id = "MonstroDasMocoes";') > monstro.index("event_inherited();"):
+        raise RuntimeError("o enemy_id do Monstro das Monções tem de vir antes do inherited")
+    print("[ok] Monstro das Monções: praia -> cópias vazias e falas indígenas distintas")
+
+
 if __name__ == "__main__":
     recursos = validar_json()
     validar_camadas_sprites()
@@ -984,7 +1537,8 @@ if __name__ == "__main__":
     validar_battle_box()
     validar_dialogos()
     validar_companion()
-    validar_rodape_intro()
+    validar_cena1()
+    validar_indicadores_enter()
     validar_forma_talai()
     validar_cena_guarana()
     validar_retorno_batalha()
@@ -993,6 +1547,12 @@ if __name__ == "__main__":
     validar_anti_loop_warps()
     validar_save_derrotas()
     validar_diagonal_companion()
+    validar_video_cutscene()
     validar_sons()
     validar_musica_overworld()
+    validar_fase_aldeia_roda()
+    validar_sequencia_escolha()
+    validar_colisao_cenario()
+    validar_encontro_itagibe()
+    validar_monstro_praia()
     simular()

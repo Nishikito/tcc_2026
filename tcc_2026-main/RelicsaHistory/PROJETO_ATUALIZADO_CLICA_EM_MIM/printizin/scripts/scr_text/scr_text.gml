@@ -127,3 +127,56 @@ function create_textbox(_text_id){
 		scr_game_text(_text_id);
 	}  
 }
+
+// ── Indicador de ENTER no mundo ─────────────────────────────────────
+// Mesmo desenho para todos os interagíveis (pedra, NPCs, save point, itens,
+// warps, gatilhos e a própria caixa de diálogo). O ícone e o texto saem do
+// mesmo ponto, centralizados no objeto que está sendo apontado.
+/// @param x
+/// @param y
+/// @param [scale]
+function draw_interact_hint(_x, _y, _scale = 1) {
+	var _hy = _y + dsin(current_time * 0.005) * 2 * _scale;
+
+	if (sprite_exists(spr_interact)) {
+		draw_sprite_ext(spr_interact, 0, _x, _hy, _scale, _scale, 0, c_white, 1);
+	}
+
+	draw_set_font(global.font_main);
+	draw_set_halign(fa_center);
+	draw_set_valign(fa_bottom);
+	draw_set_color(c_white);
+	draw_text_transformed(_x, _hy - 12 * _scale, "ENTER", 0.55 * _scale, 0.55 * _scale, 0);
+	draw_set_halign(fa_left);
+	draw_set_valign(fa_top);
+}
+
+function draw_interact_hint_if_free(_x, _y, _scale = 1) {
+	if (global.dialog_active || global.paused || global.cutscene_active || global.fade_active) exit;
+	draw_interact_hint(_x, _y, _scale);
+}
+
+// Sprite usado para centralizar: sprite normal ou, quando não há sprite
+// (ex.: a pedra, que só tem máscara), a própria máscara de colisão.
+function interact_hint_source() {
+	if (sprite_index != -1) return sprite_index;
+	if (mask_index != -1)   return mask_index;
+	return -1;
+}
+
+// Centro horizontal / topo do chamador, respeitando a origem do sprite e o
+// scaling da instância (warps com máscara esticada também ficam certos).
+/// @param [acima]
+/// @param [scale]
+function draw_interact_hint_self(_above = 8, _scale = 1) {
+	var _spr = interact_hint_source();
+	var _cx = x;
+	var _top = y;
+
+	if (_spr != -1) {
+		_cx  = x + (sprite_get_width(_spr) / 2 - sprite_get_xoffset(_spr)) * image_xscale;
+		_top = y - sprite_get_yoffset(_spr) * image_yscale;
+	}
+
+	draw_interact_hint_if_free(_cx, _top - _above * _scale, _scale);
+}

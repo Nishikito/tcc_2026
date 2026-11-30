@@ -28,9 +28,15 @@ function room_is_story_world(_room = room) {
     switch (_room) {
         case rm_inicio:
         case rm_aldeia_indigena:
+        case rm_aldeia_indigena_vazia:   // mesma máscara/forma do Talai após a entrega
+        case rm_praia_oeste_vazia:       // cópias depois do Monstro das Monções
+        case rm_conecta_caminho_praia_vazia:
+        case rm_caminho_dps_dus_indiu:   // caminho da caravela: continua no mundo da história
+        case rm_roda_itagibe:            // roda do Itagibe também
         case rm_caminho_para_oca:
         case rm_conecta_caminho_praia:
         case rm_corredor_pra_praia:
+        case rm_praia_oeste:
             return true;
     }
     return false;

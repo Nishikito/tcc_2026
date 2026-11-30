@@ -63,7 +63,7 @@ function scr_cena_mundo(_id) {
                 [cutscene_player_unlock]
             ];
 
-        // rm_inicio: o guaraná escondido entre as árvores rola até o Talai,
+        // rm_corredor_pra_praia: o guaraná escondido rola até o Talai,
         // ele se surpreende, o guaraná se aproxima e a batalha começa.
         case "mundo_guarana_encontro":
             // Derrota já registrada no save: nunca repetir o encontro.
@@ -71,32 +71,70 @@ function scr_cena_mundo(_id) {
             var _g = instance_find(obj_rh_en_guarana, 0);
             if (_g == noone || !instance_exists(ObjPlayer)) return [];
 
-            // Para onde ele rola: ao lado do Talai, na MESMA altura dos pés dele.
-            // Antes de aparecer, o guaraná é alinhado a essa altura; assim a rolagem
-            // acontece em linha reta na horizontal (sem diagonal).
-            var _stop_x = ObjPlayer.x - 88;
-            var _stop_y = ObjPlayer.y;
-            if (_stop_x < 40) _stop_x = ObjPlayer.x + 88;
-            var _face = (ObjPlayer.x > _stop_x) ? LEFT : RIGHT;
+            // Para onde ele rola: na MESMA coluna do Talai, acima dele (ou abaixo
+            // se o player estiver perto demais do topo da sala).
+            // Antes de aparecer, o guaraná é alinhado a esse x; assim a rolagem
+            // acontece em linha reta na vertical (sem diagonal).
+            var _side = (ObjPlayer.y - 88 >= 40) ? -1 : 1;
+            var _stop_x = ObjPlayer.x;
+            var _stop_y = ObjPlayer.y + _side * 88;
+            var _face = (_side < 0) ? UP : DOWN;
 
             // Depois da fala ele chega mais perto, já na frente do Talai.
-            var _near_x = ObjPlayer.x - 30;
-            var _near_y = ObjPlayer.y;
-            if (_near_x < 40) _near_x = ObjPlayer.x + 30;
+            var _near_x = ObjPlayer.x;
+            var _near_y = ObjPlayer.y + _side * 30;
 
             return [
                 [cutscene_player_lock],
                 [cutscene_face_dir, ObjPlayer, _face],
-                [cutscene_place_at, _g, _g.x, _stop_y],        // mesma altura do Talai
+                [cutscene_place_at, _g, _stop_x, _g.y],        // mesma coluna do Talai
                 [cutscene_set_visible, _g, true],
                 [cutscene_roll_to, _g, _stop_x, _stop_y, 3],   // aparece rolando em linha reta e para
                 [cutscene_face_player, _g],                    // fica de frente para o Talai
                 [cutscene_wait, 18],
                 [cutscene_dialogue, "mundo_guarana_surpreso"],
-                [cutscene_move_axis, _g, _near_x, _near_y, 2, "X_FIRST"], // se aproxima
+                [cutscene_move_axis, _g, _near_x, _near_y, 2, "Y_FIRST"], // se aproxima descendo
                 [cutscene_face_player, _g],
                 [cutscene_wait, 12],
                 [cutscene_battle_encounter, _g, "Guarana", "mundo_guarana_encontro"]
+            ];
+
+        // rm_roda_itagibe: o guardião da roda barra o caminho antes da batalha.
+        // O trigger da sala chega sem scene_id quando o IDE apaga o Creation
+        // Code; obj_cutscene_trigger preenche "mundo_itagibe_encontro".
+        case "mundo_itagibe_encontro":
+            // Derrota já registrada: não repetir a cena nem a batalha.
+            if (save_enemy_defeated("Itagibe")) return [];
+            var _it = instance_find(ObjMonsterItagibe, 0);
+            if (_it == noone || !instance_exists(_it) || !instance_exists(ObjPlayer)) return [];
+
+            return [
+                [cutscene_player_lock],
+                [cutscene_face_player, _it],       // o guardião encara o Talai
+                [cutscene_wait, 18],
+                [cutscene_dialogue, "mundo_itagibe_aparece"],
+                [cutscene_dialogue, "mundo_itagibe_desafio"],
+                [cutscene_battle_encounter, _it, "Itagibe", "mundo_itagibe_encontro"]
+            ];
+
+        // CENA 1 — floresta: o Talai acorda e conhece o Rodapé.
+        // Disparada uma única vez por companion_ensure_spawn() em rm_inicio.
+        // Depois da última fala o Rodapé entra na party e o player é liberado.
+        case "mundo_floresta_abertura":
+            if (!instance_exists(ObjPlayer)) return [];
+            return [
+                [cutscene_player_lock],
+                [cutscene_wait_fade],
+                [cutscene_dialogue, "cena1_acordar"],
+                [cutscene_wait, 20],
+                [cutscene_dialogue, "cena1_apresentacao"],
+
+                // Tutorial em falas. A pedra não fala aqui: o jogador anda até
+                // ela e aperta ENTER (cena1_pedra, no obj_speakblock de rm_inicio).
+                [cutscene_dialogue, "cena1_tutorial"],
+
+                [cutscene_start_following, global.companion_inst],
+                [cutscene_player_unlock]
             ];
     }
     return [];

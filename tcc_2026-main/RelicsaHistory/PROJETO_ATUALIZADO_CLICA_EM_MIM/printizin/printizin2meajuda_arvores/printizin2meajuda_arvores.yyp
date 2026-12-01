@@ -403,6 +403,7 @@
     {"id":{"name":"dlg_darkworld","path":"sprites/dlg_darkworld/dlg_darkworld.yy",},},
     {"id":{"name":"dlg_normal","path":"sprites/dlg_normal/dlg_normal.yy",},},
     {"id":{"name":"professor","path":"sprites/professor/professor.yy",},},
+    {"id":{"name":"socoro","path":"sprites/socoro/socoro.yy",},},
     {"id":{"name":"spr_abacaxi","path":"sprites/spr_abacaxi/spr_abacaxi.yy",},},
     {"id":{"name":"spr_anel_attack","path":"sprites/spr_anel_attack/spr_anel_attack.yy",},},
     {"id":{"name":"spr_apressador_aberto_attack","path":"sprites/spr_apressador_aberto_attack/spr_apressador_aberto_attack.yy",},},

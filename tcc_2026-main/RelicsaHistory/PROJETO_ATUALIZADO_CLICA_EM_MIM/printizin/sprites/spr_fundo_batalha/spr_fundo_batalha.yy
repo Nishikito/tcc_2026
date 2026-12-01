@@ -32,7 +32,7 @@
   "height":16,
   "HTile":false,
   "layers":[
-    {"$GMImageLayer":"","%Name":"f230c6b7-db1c-422c-a189-c3aba9b4a0cb","blendMode":0,"displayName":"default","isLocked":false,"name":"f230c6b7-db1c-422c-a189-c3aba9b4a0cb","opacity":100.0,"resourceType":"GMImageLayer","resourceVersion":"2.0","visible":true,},
+    {"$GMImageLayer":"","%Name":"f230c6b7-db1c-422c-a189-c3aba9b4a0cb","blendMode":0,"displayName":"default","isLocked":false,"name":"f230c6b7-db1c-422c-a189-c3aba9b4a0cb","opacity":20.0,"resourceType":"GMImageLayer","resourceVersion":"2.0","visible":true,},
   ],
   "name":"spr_fundo_batalha",
   "nineSlice":{

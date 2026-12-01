@@ -300,6 +300,7 @@
     {"id":{"name":"rm_teste","path":"rooms/rm_teste/rm_teste.yy",},},
     {"id":{"name":"rm_title_intro","path":"rooms/rm_title_intro/rm_title_intro.yy",},},
     {"id":{"name":"rm_title","path":"rooms/rm_title/rm_title.yy",},},
+    {"id":{"name":"Room27","path":"rooms/Room27/Room27.yy",},},
     {"id":{"name":"RoomBathroom_1","path":"rooms/RoomBathroom_1/RoomBathroom_1.yy",},},
     {"id":{"name":"RoomBathroom1_1","path":"rooms/RoomBathroom1_1/RoomBathroom1_1.yy",},},
     {"id":{"name":"RoomClass1_1","path":"rooms/RoomClass1_1/RoomClass1_1.yy",},},
@@ -750,6 +751,7 @@
     {"roomId":{"name":"RoomClass1_1","path":"rooms/RoomClass1_1/RoomClass1_1.yy",},},
     {"roomId":{"name":"RoomTeachers_1","path":"rooms/RoomTeachers_1/RoomTeachers_1.yy",},},
     {"roomId":{"name":"rm_caminho_dps_dus_indiu","path":"rooms/rm_caminho_dps_dus_indiu/rm_caminho_dps_dus_indiu.yy",},},
+    {"roomId":{"name":"Room27","path":"rooms/Room27/Room27.yy",},},
   ],
   "templateType":"game",
   "TextureGroups":[
